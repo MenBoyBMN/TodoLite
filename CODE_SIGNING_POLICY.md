@@ -27,4 +27,6 @@ No third-party binaries, closed-source components, or locally built executables 
 
 ## Privacy Policy
 
-TodoLite is a **100% offline** desktop application. It does not collect telemetry, track users, or transmit any user data to external servers. All user data is stored locally in `%APPDATA%\TodoLite\todolite.db`.
+All user data (tasks, notes, and roadmaps) is stored **100% locally** in `%APPDATA%\TodoLite\todolite.db`. TodoLite does not collect telemetry, analytics, or transmit any user data to external servers.
+
+By default, TodoLite performs optional read-only HTTPS requests to public GitHub Releases (`MenBoyBMN/TodoLite`) to notify users of new versions and verify downloaded executable integrity against `SHA256SUMS.txt`. No personal or user data is sent during these checks, and automatic update checks can be disabled at any time in **Settings → Cập nhật**.

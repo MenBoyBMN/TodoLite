@@ -1,0 +1,720 @@
+/* ==========================================================================
+   Aura Desktop - Auto-Update Banner, Settings Tab & Detail Modal
+   Follows DESIGN.md tokens (Be Vietnam Pro + IBM Plex Mono, concentric radii,
+   dynamic --accent-* palette, Glass & Minimal parity)
+   ========================================================================== */
+
+/* Titlebar Settings Update Indicator Dot */
+.action-btn.btn-settings {
+  position: relative;
+}
+
+.settings-update-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  box-shadow: 0 0 0 2px var(--bg-sheet-solid);
+  opacity: 0;
+  transform: scale(0.4);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.48, 0.64, 1);
+}
+
+.settings-update-dot.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Settings Nav Item Update Dot */
+.settings-nav-item {
+  position: relative;
+}
+
+.settings-nav-update-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  margin-left: auto;
+  flex-shrink: 0;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.48, 0.64, 1);
+}
+
+.settings-nav-update-dot.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ==========================================================================
+   Slim Top Update Banner (Inside .app-workspace-sheet)
+   ========================================================================== */
+.update-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  padding: 5px 8px 5px 11px;
+  background: var(--accent-subtle);
+  border-bottom: 1px solid var(--accent-border);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  flex-shrink: 0;
+  animation: auraBannerSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.update-banner.is-visible {
+  display: flex;
+}
+
+@keyframes auraBannerSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.update-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.update-banner-icon {
+  color: var(--accent-color);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.update-banner-text {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.update-banner-text strong {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-color);
+}
+
+.update-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.update-banner-cta {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: var(--accent-color);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--trans-fast), opacity var(--trans-fast), filter var(--trans-fast);
+}
+
+.update-banner-cta:hover {
+  filter: brightness(1.08);
+}
+
+.update-banner-cta:active {
+  transform: scale(0.95);
+}
+
+.update-banner-dismiss {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--trans-fast);
+}
+
+.update-banner-dismiss:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   Settings -> Cập nhật Tab
+   ========================================================================== */
+.update-hero-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-color-subtle);
+}
+
+.update-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.update-version-block {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.update-version-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.update-current-version {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.update-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  border: 1px solid var(--border-color-subtle);
+  background: var(--bg-surface-2);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.update-status-pill.is-up-to-date {
+  color: #2FB88A;
+  background: rgba(47, 184, 138, 0.12);
+  border-color: rgba(47, 184, 138, 0.28);
+}
+
+.update-status-pill.is-available {
+  color: var(--accent-color);
+  background: var(--accent-subtle);
+  border-color: var(--accent-border);
+}
+
+.update-status-pill.is-error {
+  color: var(--priority-high);
+  background: var(--priority-high-bg);
+  border-color: rgba(230, 100, 112, 0.30);
+}
+
+.update-status-pill.is-checking {
+  color: var(--text-primary);
+}
+
+.update-status-detail {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.42;
+}
+
+.update-security-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-color-subtle);
+}
+
+.update-security-chip .ico {
+  color: #2FB88A;
+}
+
+.update-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.update-hero-actions .settings-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.update-primary-inline-btn {
+  background: var(--accent-color) !important;
+  color: var(--accent-ink) !important;
+  border-color: transparent !important;
+  font-weight: 600 !important;
+}
+
+.update-primary-inline-btn:hover {
+  filter: brightness(1.07);
+}
+
+.update-notes-preview-card {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: var(--bg-surface-1);
+  border: 1px solid var(--accent-border);
+}
+
+.update-notes-preview-card.is-visible {
+  display: flex;
+}
+
+.update-notes-preview-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.update-notes-preview-body {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.48;
+  max-height: 112px;
+  overflow-y: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.ico-spin {
+  animation: auraSpin 0.85s linear infinite;
+}
+
+@keyframes auraSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   Update Detail & Progress Modal
+   ========================================================================== */
+.update-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 7, 10, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+[data-style="minimal"] .update-modal-backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.update-modal-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.update-modal {
+  width: 100%;
+  max-width: 416px;
+  max-height: 492px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-modal-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 17px;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.52);
+  color: var(--text-primary);
+  overflow: hidden;
+  transform: scale(0.95) translateY(8px);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.update-modal-backdrop.open .update-modal {
+  transform: scale(1) translateY(0);
+}
+
+.update-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px 11px;
+  border-bottom: 1px solid var(--border-color-subtle);
+  flex-shrink: 0;
+}
+
+.update-modal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.update-modal-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent-subtle);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.update-modal-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.update-modal-subtitle {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.update-modal-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.update-version-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-color-subtle);
+}
+
+.update-ver-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.update-ver-from {
+  color: var(--text-muted);
+}
+
+.update-ver-arrow {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.update-ver-to {
+  color: var(--accent-color);
+  background: var(--accent-subtle);
+  border: 1px solid var(--accent-border);
+  padding: 1px 7px;
+  border-radius: 6px;
+}
+
+.update-ver-meta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.update-verify-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.update-verify-row.is-verified .ico {
+  color: #2FB88A;
+}
+
+.update-verify-row.is-missing {
+  color: #E5953B;
+}
+
+.update-verify-row.is-missing .ico {
+  color: #E5953B;
+}
+
+.update-notes-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.update-modal-notes {
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-color-subtle);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  max-height: 180px;
+  overflow-y: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Safe rendered release notes elements */
+.rm-note-heading {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 6px 0 3px;
+}
+
+.rm-note-heading:first-child {
+  margin-top: 0;
+}
+
+.rm-note-p {
+  margin: 0 0 5px;
+}
+
+.rm-note-p:last-child {
+  margin-bottom: 0;
+}
+
+.rm-note-list {
+  margin: 2px 0 6px;
+  padding-left: 16px;
+}
+
+.rm-note-list li {
+  margin-bottom: 2px;
+}
+
+.rm-note-code {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-color-subtle);
+  color: var(--text-primary);
+}
+
+/* Progress Card */
+.update-progress-box {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: var(--bg-surface-1);
+  border: 1px solid var(--accent-border);
+}
+
+.update-progress-box.is-visible {
+  display: flex;
+}
+
+.update-progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.update-progress-stage {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.update-progress-percent {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-color);
+}
+
+.update-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-surface-2);
+  overflow: hidden;
+}
+
+.update-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: var(--accent-color);
+  transition: width 0.14s linear;
+}
+
+.update-progress-bytes {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* Error Box */
+.update-error-box {
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--priority-high-bg);
+  border: 1px solid rgba(230, 100, 112, 0.35);
+  color: var(--priority-high);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.update-error-box.is-visible {
+  display: flex;
+}
+
+.update-error-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.update-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--border-color-subtle);
+  flex-shrink: 0;
+}
+
+.update-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.update-btn-ghost {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--trans-fast);
+}
+
+.update-btn-ghost:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--bg-surface-hover);
+}
+
+.update-btn-secondary {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--trans-fast);
+}
+
+.update-btn-secondary:hover:not(:disabled) {
+  background: var(--bg-surface-hover);
+}
+
+.update-btn-primary {
+  height: 28px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--accent-color);
+  color: var(--accent-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: filter var(--trans-fast), transform var(--trans-fast), opacity var(--trans-fast);
+}
+
+.update-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.update-btn-primary:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.update-modal button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

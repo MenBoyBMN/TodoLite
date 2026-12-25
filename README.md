@@ -5,19 +5,19 @@
 [![TodoLite 3.0 Poster](Showcase/poster.png)](https://github.com/MenBoyBMN/TodoLite)
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/MenBoyBMN/TodoLite)
-[![Version](https://img.shields.io/badge/Version-v3.0.0%20PRO-f59e0b?style=for-the-badge&logo=tag&logoColor=white)](https://github.com/MenBoyBMN/TodoLite/releases)
+[![Version](https://img.shields.io/badge/Version-v4.0.0-4F8BFF?style=for-the-badge&logo=tag&logoColor=white)](https://github.com/MenBoyBMN/TodoLite/releases)
 [![Tauri v2](https://img.shields.io/badge/Tauri-v2.0-FFC131?style=for-the-badge&logo=tauri&logoColor=black)](https://tauri.app/)
 [![Rust](https://img.shields.io/badge/Rust-Backend-dea584?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![SQLite](https://img.shields.io/badge/SQLite-Offline%20Local-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://sqlite.org/)
 [![RAM Usage](https://img.shields.io/badge/RAM-~25MB-10b981?style=for-the-badge&logo=speedtest&logoColor=white)](https://github.com/MenBoyBMN/TodoLite)
-[![Size](<https://img.shields.io/badge/Size-~10MB%20(Portable)-3b82f6?style=for-the-badge&logo=files&logoColor=white>)](https://github.com/MenBoyBMN/TodoLite/releases)
+[![Size](<https://img.shields.io/badge/Size-~5MB%20(Portable)-3b82f6?style=for-the-badge&logo=files&logoColor=white>)](https://github.com/MenBoyBMN/TodoLite/releases)
 [![License](https://img.shields.io/badge/License-MIT-gray?style=for-the-badge)](LICENSE)
 
 <br/>
 
 **TodoLite** là ứng dụng sổ tay việc cần làm (Todo List) và ghi chú nhanh (TakeNote) nhỏ gọn như cuốn sổ bỏ túi trên màn hình máy tính của bạn. Được xây dựng với **Tauri v2 + Rust + SQLite**, TodoLite khắc phục hoàn toàn nhược điểm ngốn hàng trăm MB RAM của các app Electron truyền thống, mang lại trải nghiệm mượt mà tức thì, giao diện phong cách sổ tay ấm áp cùng khả năng **Ghim trên cùng (Always on Top)** cực kỳ tiện lợi khi làm việc đa nhiệm.
 
-[Tải Bản Mới Nhất (v3.0.0)](https://github.com/MenBoyBMN/TodoLite/releases) • [Hình Ảnh Giao Diện](#-hinh-anh-giao-dien-du-an) • [Tính Năng](#-tinh-nang-noi-bat-trong-phien-ban-30) • [Phím Tắt](#️-bang-phim-tat--thao-tac-nhanh) • [Báo Lỗi / Góp Ý](https://github.com/MenBoyBMN/TodoLite/issues)
+[Tải Bản Mới Nhất (v4.0.0)](https://github.com/MenBoyBMN/TodoLite/releases) • [Hình Ảnh Giao Diện](#-hinh-anh-giao-dien-du-an) • [Tính Năng](#-tinh-nang-noi-bat-trong-phien-ban-40) • [Phím Tắt](#️-bang-phim-tat--thao-tac-nhanh) • [Báo Lỗi / Góp Ý](https://github.com/MenBoyBMN/TodoLite/issues)
 
 </div>
 
@@ -25,11 +25,11 @@
 
 ## 💡 Tại Sao Nên Dùng TodoLite?
 
-- 🪶 **Siêu nhẹ & Tiết kiệm tài nguyên:** File chạy độc lập chỉ ~10MB, tiêu tốn chỉ khoảng **20MB - 30MB RAM** khi hoạt động.
-- 🚀 **Portable 100%:** Không cần cài đặt rườm rà, tải về nhấp đúp là chạy ngay.
+- 🪶 **Siêu nhẹ & Tiết kiệm tài nguyên:** File chạy độc lập chỉ ~5MB, tiêu tốn chỉ khoảng **20MB - 30MB RAM** khi hoạt động.
+- 🚀 **Portable 100% & Tự cập nhật:** Không cần cài đặt rườm rà, tải về nhấp đúp là chạy ngay; tự động dò bản phát hành mới từ GitHub Releases và xác thực **SHA-256** trước khi cập nhật.
 - 📌 **Luôn nổi trên màn hình:** Ghim sổ tay trên mọi cửa sổ làm việc (Word, Excel, Code, Game, Trình duyệt...) để không bao giờ bỏ sót việc.
-- 📝 **Giải pháp 4-trong-1 tiện lợi:** Tích hợp gọn gàng trong 1 cửa sổ duy nhất: Checklist công việc, Sổ tay ghi chú Rich Text, Đồng hồ Pomodoro và Máy tính bỏ túi.
-- 🔒 **An toàn & Riêng tư:** 100% Offline, dữ liệu lưu trữ trực tiếp trên máy của bạn bằng SQLite (`%APPDATA%/TodoLite/todolite.db`).
+- 📝 **Giải pháp 5-trong-1 tiện lợi:** Tích hợp gọn gàng trong giao diện **Aura Desktop** (tùy biến màu nhấn Accent): Checklist công việc, Sổ tay ghi chú Rich Text, Đồng hồ Pomodoro, Máy tính bỏ túi và **Lộ Trình Studio** (Flowchart & Timeline).
+- 🔒 **An toàn & Riêng tư:** Dữ liệu người dùng lưu trữ 100% cục bộ bằng SQLite (`%APPDATA%/TodoLite/todolite.db`), không telemetry. Kiểm tra cập nhật chỉ đọc GitHub Releases công khai và có thể tắt trong Cài đặt.
 
 ---
 
@@ -72,7 +72,7 @@
 
 ---
 
-## ✨ Tính Năng Nổi Bật Trong Phiên Bản 3.0
+## ✨ Tính Năng Nổi Bật Trong Phiên Bản 4.0
 
 | Tính năng                                                       | Chi tiết                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | :-------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -80,7 +80,10 @@
 | 📝 **TakeNote — Soạn Thảo Ghi Chú Phong Phú**                   | Hệ thống Tab của TakeNote hoạt động hoàn toàn độc lập với Checklist (tối đa 4 tab). Hỗ trợ tiếng Việt mượt mà (Telex/VNI), định dạng chữ (Đậm, Nghiêng, Gạch chân, Gạch ngang, Tiêu đề H1-H3, Cỡ chữ), Bảng màu chữ & Tô Highlight dạ quang pastel, Chèn Emoji biểu cảm, Danh sách chấm/số, Thước kẻ phân cách, và Tự động lưu (Auto-save) sau 0.3s kèm bộ đếm từ/ký tự. Hỗ trợ xuất file Markdown (`.md`) hoặc Text (`.txt`) chuẩn UTF-8 BOM. |
 | ⏱️ **Focus Session — Phiên Làm Việc Tập Trung (Pomodoro)**      | Chu kỳ làm việc - nghỉ ngơi thông minh (25p, 45p, 50p tập trung xen kẽ 5p, 10p, 15p nghỉ giải lao). Đồng hồ đếm ngược SVG hiển thị trực quan, chuông báo âm thanh nhẹ nhàng khi chuyển hiệp. Tích hợp chọn task từ Checklist để tập trung và tích hoàn thành ngay trên màn hình. Kèm 3 âm thanh nền thư giãn: Mưa rơi, Sóng biển, Đồng hồ tích tắc.                                                                                            |
 | 🧮 **Pocket Calculator — Máy Tính Bỏ Túi & Tiện Ích**           | Màn hình LCD 2 dòng hiển thị cả biểu thức và kết quả có phân cách hàng nghìn rõ ràng. Hỗ trợ gõ trực tiếp từ bàn phím số (Numpad). Tính nhanh % Thuế (+8%, +10% VAT) và Giảm giá (-10%, -20%). 1 chạm sao chép kết quả, tạo ngay task việc cần làm hoặc chèn thẳng kết quả vào trang ghi chú kèm lịch sử tính toán gần nhất.                                                                                                                   |
-| ⚙️ **Cài Đặt Hệ Thống & Sao Lưu Toàn Diện (Settings & Backup)** | Bật/tắt khởi động cùng Windows, thu nhỏ xuống khay hệ thống khi đóng [X], xác nhận khi xóa tab / xóa task. **Sao lưu nguyên vẹn toàn bộ dữ liệu** (Tasks, Notes, Settings) ra file JSON và khôi phục đồng bộ trực tiếp vào cơ sở dữ liệu SQLite; khôi phục cài đặt gốc an toàn (Reset Database).                                                                                                                                               |
+| 🗺️ **Lộ Trình Studio (Flowchart & Timeline)**                   | Xem nhanh lộ trình trong cửa sổ chính và mở **Lộ Trình Studio** rộng rãi để vẽ sơ đồ khối (đường cong Bezier, kéo chấm nối dây) hoặc Timeline theo ngày. Tự ẩn app nhỏ xuống Tray khi mở Studio và tự hiện lại khi đóng. Hỗ trợ xuất/nạp JSON, Markdown, `.drawio`, PNG và đồng bộ qua thư mục Google Drive for Desktop. |
+| 🔄 **Tự Động Cập Nhật (Auto-Update + SHA-256)**                 | Tự dò bản phát hành chính thức từ GitHub Releases sau 5 giây khi mở app & mỗi 6 giờ (dùng `ETag`), hiển thị banner + Release Notes, **bắt buộc xác thực SHA-256** từ `SHA256SUMS.txt` trước khi hoán đổi file `TodoLite.exe` và tự khởi động lại. Có thể tắt trong **Cài đặt → Cập nhật**. |
+| 🎨 **Giao Diện Aura Desktop & Tùy Biến Màu Nhấn**               | Bộ icon Duotone SVG thiết kế riêng, font `Be Vietnam Pro` + `IBM Plex Mono`, chọn 6 màu nhấn (Accent) hoặc mã hex tùy chỉnh đồng bộ cả 2 cửa sổ; chế độ **Glass** (tích hợp mờ nền kính) và **Minimal** (phẳng đặc). |
+| ⚙️ **Cài Đặt Hệ Thống & Sao Lưu Toàn Diện (Settings & Backup)** | Bật/tắt khởi động cùng Windows, thu nhỏ xuống khay hệ thống khi đóng [X], xác nhận khi xóa tab / xóa task. **Sao lưu nguyên vẹn toàn bộ dữ liệu** (Tasks, Notes, Roadmaps, Settings) ra file JSON và khôi phục đồng bộ trực tiếp vào cơ sở dữ liệu SQLite; khôi phục cài đặt gốc an toàn (Reset Database). |
 | 🌐 **Phím Tắt Toàn Cục (Global Hotkey)**                        | Nhấn tổ hợp phím `Ctrl + Alt + T` ở bất kỳ ứng dụng nào trên Windows để ẩn/hiện nhanh TodoLite mà không cần dùng chuột.                                                                                                                                                                                                                                                                                                                        |
 | 🔍 **Tìm Kiếm Kép Thông Minh (Dual Search)**                    | Bấm `Ctrl + F` hoặc icon kính lúp: Ở chế độ **Checklist**, tìm kiếm việc cần làm xuyên suốt các tab kèm nhóm chuyên mục rõ ràng; Ở chế độ **TakeNote**, kích hoạt thanh tìm kiếm trong văn bản (Find in Document) có đếm số kết quả và phím tắt chuyển kết quả Tiếp (`Enter`) / Trước (`Shift+Enter`).                                                                                                                                         |
 | 🪟 **Chế Độ Giao Diện Kép (Glass & Minimal)**                   | Tùy chọn chuyển đổi 1 chạm giữa **Kính Mờ xuyên thấu (Glassmorphism)** lung linh và **Tối Giản (Minimalist)** thanh lịch.                                                                                                                                                                                                                                                                                                                      |

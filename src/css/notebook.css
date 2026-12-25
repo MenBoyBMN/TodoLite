@@ -1,34 +1,30 @@
 /* ==========================================================================
-   Notebook Paper & Navigation Styles - TodoLite Glassmorphism
+   Aura Desktop - Workspace Tabs, Compact Sub-Toolbar & Floating Pill Composer
    ========================================================================== */
 
-/* Main Content Container - Pristine Translucent Frosted Glass */
 .notebook-container {
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-height: 0;
   overflow: hidden;
   position: relative;
   background: transparent;
 }
 
-/* Tab Header Navigation Bar - Floating Glass Tabs */
+/* Tab Navigation Bar */
 .tab-navigation {
   display: flex;
   align-items: center;
   height: var(--tabbar-height);
-  background: rgba(0, 0, 0, 0.12);
-  padding: 0 10px;
-  gap: 6px;
+  background: transparent;
+  padding: 2px 10px 0;
+  gap: 5px;
   border-bottom: 1px solid var(--border-color-subtle);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
   flex-shrink: 0;
-}
-
-[data-theme="light"] .tab-navigation {
-  background: rgba(0, 0, 0, 0.03);
 }
 
 .tab-navigation::-webkit-scrollbar {
@@ -38,56 +34,71 @@
 .tabs-list {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
   height: 100%;
+  flex: 1;
+  min-width: 0;
 }
 
 .tab-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: 28px;
-  padding: 0 10px;
-  font-size: 12px;
+  padding: 0 9px;
+  font-size: 11.8px;
   font-weight: 500;
-  color: var(--text-secondary);
-  background: var(--bg-tab-inactive);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color-subtle);
+  color: var(--text-muted);
+  background: transparent;
+  border-radius: 8px;
+  border: 1px solid transparent;
   cursor: pointer;
   white-space: nowrap;
-  max-width: 130px;
-  min-width: 54px;
+  max-width: 128px;
+  min-width: 52px;
   position: relative;
-  transition: all var(--trans-fast);
+  transition: color var(--trans-fast), background var(--trans-fast), border-color var(--trans-fast), transform var(--trans-fast);
 }
 
 .tab-item:hover {
   background: var(--bg-tab-hover);
   color: var(--text-primary);
-  border-color: rgba(255, 255, 255, 0.15);
-  transform: translateY(-0.5px);
 }
 
 .tab-item.active {
   background: var(--bg-tab-active);
   color: var(--text-primary);
   font-weight: 600;
-  border-color: var(--border-color);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18), var(--glass-specular);
+  border-color: var(--border-color-subtle);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
-/* Tab Drag & Drop and Drop Target Hover */
+[data-theme="light"] .tab-item.active {
+  box-shadow: 0 1px 4px rgba(20, 30, 50, 0.08);
+}
+
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 99px;
+  background: var(--accent-color);
+}
+
+/* Drag & Drop Tab Target */
 .tab-item.tab-drop-hover {
   background: var(--accent-subtle) !important;
   border-color: var(--accent-color) !important;
-  box-shadow: 0 0 12px var(--accent-subtle), inset 0 0 0 1.5px var(--accent-color) !important;
-  transform: translateY(-2px) scale(1.05);
+  color: var(--accent-color) !important;
+  transform: translateY(-1px) scale(1.03);
 }
 
 .tab-item.is-dragging-tab {
   opacity: 0.35 !important;
-  border: 1.5px dashed var(--accent-color) !important;
+  border: 1px dashed var(--accent-color) !important;
   transform: scale(0.96);
   cursor: grabbing !important;
 }
@@ -96,11 +107,11 @@
   position: fixed !important;
   z-index: 99999 !important;
   pointer-events: none !important;
-  background: var(--bg-tab-active) !important;
+  background: var(--bg-popover) !important;
   color: var(--text-primary) !important;
-  border: 1.5px solid var(--accent-color) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-color) !important;
+  box-shadow: var(--shadow-popover) !important;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -108,10 +119,8 @@
   padding: 0 10px;
   font-size: 12px;
   font-weight: 600;
-  cursor: grabbing !important;
   white-space: nowrap;
 }
-
 
 .tab-title {
   overflow: hidden;
@@ -120,23 +129,29 @@
   flex: 1;
 }
 
+.tab-title-edit {
+  color: var(--text-primary);
+  background: var(--bg-surface-well);
+  font-family: inherit;
+}
+
 .tab-count {
+  font-family: var(--font-mono);
   font-size: 10px;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.1);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-surface-1);
   color: var(--text-muted);
-  border-radius: var(--radius-pill);
-  padding: 0 5px;
+  border-radius: 5px;
+  padding: 0 4.5px;
   line-height: 15px;
   min-width: 15px;
   text-align: center;
-  border: 1px solid var(--border-color-subtle);
 }
 
 .tab-item.active .tab-count {
   background: var(--accent-subtle);
   color: var(--accent-color);
-  border-color: transparent;
 }
 
 .tab-close-btn {
@@ -152,11 +167,18 @@
   cursor: pointer;
   transition: all var(--trans-fast);
   padding: 0;
-  margin-left: 2px;
+  margin-left: 1px;
+  opacity: 0;
+}
+
+.tab-item:hover .tab-close-btn,
+.tab-item.active .tab-close-btn {
+  opacity: 0.72;
 }
 
 .tab-close-btn:hover {
-  background: rgba(244, 63, 94, 0.25);
+  opacity: 1 !important;
+  background: var(--priority-high-bg);
   color: var(--priority-high);
 }
 
@@ -166,75 +188,69 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color-subtle);
-  background: var(--bg-tab-inactive);
-  color: var(--text-secondary);
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
   cursor: pointer;
   transition: all var(--trans-fast);
   flex-shrink: 0;
 }
 
 .tab-add-btn:hover {
-  background: var(--bg-tab-hover);
-  color: var(--accent-color);
-  border-color: var(--accent-color);
-  transform: translateY(-0.5px);
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+  border-color: var(--border-color-subtle);
+}
+
+.tab-add-btn:active {
+  transform: scale(0.92);
 }
 
 .tab-add-btn.at-limit {
-  opacity: 0.5;
+  opacity: 0.45;
 }
 
 .tab-add-btn.at-limit:hover {
-  border-color: var(--priority-high);
+  border-color: var(--priority-high-border);
   color: var(--priority-high);
-  background: rgba(244, 63, 94, 0.15);
-}
-
-.tab-add-btn.shake {
-  animation: tabBtnShake 0.4s ease;
-}
-
-@keyframes tabBtnShake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-3px); }
-  40%, 80% { transform: translateX(3px); }
+  background: var(--priority-high-bg);
 }
 
 /* ==========================================================================
-   Sub-Toolbar (Active Tab Category & Search Quick Trigger)
+   Ultra-Compact Sub-Toolbar (30px)
    ========================================================================== */
 .sub-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 36px;
-  padding: 0 14px;
+  height: var(--toolbar-height);
+  padding: 0 12px 0 14px;
   border-bottom: 1px solid var(--border-color-subtle);
   flex-shrink: 0;
 }
 
 .toolbar-label {
-  font-size: 11px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.06em;
 }
 
 .toolbar-right {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
 }
 
 .tool-icon-btn {
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   width: 24px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -244,8 +260,13 @@
 }
 
 .tool-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface-hover);
   color: var(--text-primary);
+  border-color: var(--border-color-subtle);
+}
+
+.tool-icon-btn:active {
+  transform: scale(0.92);
 }
 
 /* ==========================================================================
@@ -253,25 +274,22 @@
    ========================================================================== */
 .todo-scroll-area {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 12px 14px 16px;
+  padding: 6px 8px 10px;
   display: flex;
   flex-direction: column;
 }
 
 /* ==========================================================================
-   Quick Input Footer (Floating Glass Dock)
+   Floating Pill Quick-Input Composer
    ========================================================================== */
 .quick-input-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--bg-titlebar);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-top: 1px solid var(--border-color-subtle);
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15);
+  gap: 6px;
+  padding: 8px 10px 10px;
+  background: transparent;
   flex-shrink: 0;
   z-index: 10;
 }
@@ -280,28 +298,34 @@
   display: flex;
   align-items: center;
   flex: 1;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color-subtle);
+  min-width: 0;
+  height: 40px;
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  padding: 0 10px;
-  transition: all var(--trans-fast);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+  padding: 0 6px 0 11px;
+  box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: border-color var(--trans-fast), box-shadow var(--trans-fast), background var(--trans-fast);
+}
+
+[data-theme="light"] .input-wrapper {
+  box-shadow: 0 3px 12px -4px rgba(20, 30, 50, 0.08), inset 0 1px 0 #FFFFFF;
 }
 
 .input-wrapper:focus-within {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 2px var(--accent-subtle), 0 0 14px var(--accent-subtle);
-  background: var(--bg-card-hover);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
 }
 
 .todo-text-input {
   flex: 1;
-  height: 38px;
+  min-width: 0;
+  height: 100%;
   background: transparent;
   border: none;
   outline: none;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text-primary);
   user-select: text;
   -webkit-user-select: text;
@@ -309,21 +333,23 @@
 
 .todo-text-input::placeholder {
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 .input-controls {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
-.priority-picker-btn, .date-picker-btn {
+.priority-picker-btn,
+.date-picker-btn {
   background: transparent;
   border: none;
   width: 26px;
   height: 26px;
-  border-radius: 6px;
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -332,8 +358,9 @@
   transition: all var(--trans-fast);
 }
 
-.priority-picker-btn:hover, .date-picker-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+.priority-picker-btn:hover,
+.date-picker-btn:hover {
+  background: var(--bg-surface-hover);
   color: var(--text-primary);
 }
 
@@ -341,24 +368,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-md);
-  background: var(--accent-gradient);
+  background: var(--accent-color);
   border: none;
-  color: #ffffff;
+  color: var(--accent-ink);
   cursor: pointer;
-  box-shadow: 0 3px 12px rgba(245, 158, 11, 0.4);
-  transition: all var(--trans-fast);
+  box-shadow: var(--btn-raise);
+  transition: filter var(--trans-fast), transform var(--trans-fast);
   flex-shrink: 0;
 }
 
 .btn-add-todo:hover {
-  transform: translateY(-1px) scale(1.03);
-  box-shadow: 0 5px 16px rgba(245, 158, 11, 0.6);
   filter: brightness(1.08);
 }
 
 .btn-add-todo:active {
-  transform: translateY(1px) scale(0.97);
+  transform: scale(0.94);
 }

@@ -3,6 +3,8 @@
  */
 
 import { Bridge } from './bridge.js';
+import { injectIconSprite, iconSvg } from './icons.js';
+import { applyAccentTokens, DEFAULT_ACCENT } from './accent.js';
 import {
   RoadmapRenderer,
   ROADMAP_COLORS,
@@ -12,6 +14,21 @@ import {
   computeRoadmapProgress,
   parseUtcDate
 } from './roadmap-renderer.js';
+import { RoadmapDatePicker } from './roadmap-datepicker.js';
+import {
+  sanitizeFilename,
+  sanitizeFolderName,
+  exportRoadmapToMarkdown,
+  exportRoadmapToPlainText,
+  exportRoadmapToDrawio,
+  exportRoadmapToJson,
+  renderRoadmapToPngDataUrl,
+  buildAiRoadmapPrompt,
+  parseImportedRoadmap
+} from './roadmap-io.js';
+
+const GDRIVE_CONFIG_STORAGE_KEY = 'todolite_gdrive_sync_config';
+const GDRIVE_MANIFEST_STORAGE_KEY = 'todolite_gdrive_sync_manifest';
 
 class RoadmapStudioApp {
   constructor() {
@@ -26,16 +43,48 @@ class RoadmapStudioApp {
     this._pendingSaveId = null;
     this._toastTimer = null;
     this._confirmResolve = null;
+    this._parsedImport = null;
+    this._exportPngDataUrl = null;
+    this._exportMarkdownText = '';
 
-    // DOM refs - Sidebar
+    this._gdriveConfig = this.loadDriveConfig();
+    this._gdriveManifest = this.loadDriveManifest();
+    this._driveSyncTimer = null;
+    this._pendingDriveSyncIds = new Set();
+    this._driveSyncState = 'idle'; // 'idle' | 'syncing' | 'error'
+    this._driveSyncMessage = '';
+
+    // DOM refs - App Shell & Sidebar
+    this.appEl = document.getElementById('studio-app');
+    this.sidebarEl = document.getElementById('studio-sidebar');
     this.btnTheme = document.getElementById('btn-studio-theme');
+    this.btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
+    this.btnExpandSidebar = document.getElementById('btn-expand-sidebar');
     this.btnNew = document.getElementById('btn-studio-new');
+    this.btnImport = document.getElementById('btn-studio-import');
+    this.btnGdrive = document.getElementById('btn-studio-gdrive');
+    this.btnGdriveFooter = document.getElementById('btn-gdrive-footer');
+    this.gdriveSidebarDot = document.getElementById('gdrive-sidebar-dot');
+    this.gdriveSidebarLabel = document.getElementById('gdrive-sidebar-label');
+    this.gdriveFooterDot = document.getElementById('gdrive-footer-dot');
+    this.gdriveFooterStatus = document.getElementById('gdrive-footer-status');
     this.btnEmptyNew = document.getElementById('btn-studio-empty-new');
+    this.btnEmptyImport = document.getElementById('btn-studio-empty-import');
     this.listEl = document.getElementById('studio-roadmap-list');
     this.sidebarCountEl = document.getElementById('studio-sidebar-count');
 
-    // DOM refs - Toolbar & Canvas
+    this._inspectorOpen = false;
+    this._sidebarCollapsed = localStorage.getItem('todolite_studio_sidebar_collapsed') === 'true';
+
+    // DOM refs - Toolbar, Dock & Canvas
     this.toolbarEl = document.getElementById('studio-toolbar');
+    this.floatingDockEl = document.getElementById('studio-floating-dock');
+    this.inspectorEl = document.getElementById('studio-inspector');
+    this.btnToggleInspector = document.getElementById('btn-toggle-inspector');
+    this.btnCloseOverview = document.getElementById('btn-insp-close-overview');
+    this.inspectorNoteDot = document.getElementById('inspector-note-dot');
+    this.btnHelp = document.getElementById('btn-studio-help');
+    this.helpPopoverEl = document.getElementById('studio-help-popover');
     this.titleInput = document.getElementById('studio-roadmap-title-input');
     this.kindBadge = document.getElementById('studio-kind-badge');
     this.saveStatusEl = document.getElementById('studio-save-status');
@@ -44,12 +93,13 @@ class RoadmapStudioApp {
     this.btnAddNode = document.getElementById('btn-add-node');
     this.btnToggleConnect = document.getElementById('btn-toggle-connect');
     this.connectBanner = document.getElementById('studio-connect-banner');
-    this.tlStartInput = document.getElementById('studio-tl-start');
-    this.tlEndInput = document.getElementById('studio-tl-end');
+    this.tlStartPickerEl = document.getElementById('studio-tl-start-picker');
+    this.tlEndPickerEl = document.getElementById('studio-tl-end-picker');
     this.btnAddMilestone = document.getElementById('btn-add-milestone');
     this.btnZoomOut = document.getElementById('btn-studio-zoom-out');
     this.btnZoomIn = document.getElementById('btn-studio-zoom-in');
     this.btnFit = document.getElementById('btn-studio-fit');
+    this.btnExport = document.getElementById('btn-studio-export');
     this.zoomLabelEl = document.getElementById('studio-zoom-label');
     this.canvasMountEl = document.getElementById('studio-canvas');
     this.emptyOverlay = document.getElementById('studio-empty-overlay');
@@ -64,6 +114,8 @@ class RoadmapStudioApp {
     this.ovVisibleCheck = document.getElementById('insp-ov-visible');
     this.ovProgressBar = document.getElementById('insp-ov-progress-bar');
     this.ovProgressText = document.getElementById('insp-ov-progress-text');
+    this.ovNoteInput = document.getElementById('insp-ov-note');
+    this.ovNoteCountEl = document.getElementById('insp-ov-note-count');
 
     this.nodeTitleInput = document.getElementById('insp-node-title');
     this.nodeDescInput = document.getElementById('insp-node-desc');
@@ -76,7 +128,7 @@ class RoadmapStudioApp {
     this.btnReverseEdge = document.getElementById('btn-reverse-edge');
     this.btnDeleteEdge = document.getElementById('btn-delete-edge');
 
-    this.msDateInput = document.getElementById('insp-ms-date');
+    this.msDatePickerEl = document.getElementById('insp-ms-date-picker');
     this.msTitleInput = document.getElementById('insp-ms-title');
     this.msDescInput = document.getElementById('insp-ms-desc');
     this.msStatusGroup = document.getElementById('insp-ms-status-group');
@@ -90,6 +142,58 @@ class RoadmapStudioApp {
     this.confirmModal = document.getElementById('studio-confirm-modal');
     this.confirmMsgEl = document.getElementById('confirm-modal-message');
 
+    // Export Modal
+    this.exportModal = document.getElementById('studio-export-modal');
+    this.exportImgWrap = document.getElementById('export-preview-img-wrap');
+    this.exportImgEl = document.getElementById('export-preview-img');
+    this.exportTextWrap = document.getElementById('export-preview-text-wrap');
+    this.exportTextEl = document.getElementById('export-preview-text');
+
+    // Import Modal
+    this.importModal = document.getElementById('studio-import-modal');
+    this.importFileStatus = document.getElementById('import-file-status');
+    this.importRawInput = document.getElementById('import-rm-raw');
+    this.importPreviewBox = document.getElementById('import-preview-box');
+    this.importSingleTitleWrap = document.getElementById('import-single-title-wrap');
+    this.importTitleInput = document.getElementById('import-rm-title');
+    this.importVisibleCheck = document.getElementById('import-rm-visible');
+    this.btnImportSubmit = document.getElementById('btn-import-submit');
+    this.btnImportCopyPrompt = document.getElementById('btn-import-copy-prompt');
+    this._copyPromptTimer = null;
+
+    // Google Drive Modal
+    this.gdriveModal = document.getElementById('studio-gdrive-modal');
+    this.gdriveDirDisplay = document.getElementById('gdrive-dir-display');
+    this.btnGdrivePickDir = document.getElementById('btn-gdrive-pick-dir');
+    this.btnGdriveOpenDir = document.getElementById('btn-gdrive-open-dir');
+    this.gdriveAutoSyncCheck = document.getElementById('gdrive-auto-sync');
+    this.gdriveTimelineFormatSelect = document.getElementById('gdrive-timeline-format');
+    this.gdriveIncludePngCheck = document.getElementById('gdrive-include-png');
+    this.gdriveDeleteOnRemoveCheck = document.getElementById('gdrive-delete-on-remove');
+    this.gdriveSyncStatusBox = document.getElementById('gdrive-sync-status-box');
+    this.btnGdriveDisconnect = document.getElementById('btn-gdrive-disconnect');
+    this.btnGdriveSyncNow = document.getElementById('btn-gdrive-sync-now');
+
+    // Custom Vietnamese Date Pickers
+    this.tlStartPicker = new RoadmapDatePicker(this.tlStartPickerEl, {
+      ariaLabel: 'Ngày bắt đầu Timeline',
+      quickMode: 'start',
+      onChange: () => this.handleTimelineRangeChange()
+    });
+    this.tlEndPicker = new RoadmapDatePicker(this.tlEndPickerEl, {
+      ariaLabel: 'Ngày kết thúc Timeline',
+      quickMode: 'end',
+      onChange: () => this.handleTimelineRangeChange()
+    });
+    this.msDatePicker = new RoadmapDatePicker(this.msDatePickerEl, {
+      ariaLabel: 'Ngày cột mốc',
+      quickMode: 'default',
+      onChange: (isoDate) => {
+        if (!isoDate) return;
+        this.updateSelectedMilestone({ date: isoDate });
+      }
+    });
+
     this.renderer = new RoadmapRenderer(this.canvasMountEl, {
       interactive: true,
       onSelectNode: (node) => this.selectItem('node', node.id),
@@ -98,14 +202,21 @@ class RoadmapStudioApp {
       onClearSelection: () => this.clearSelection(),
       onNodeMoved: (nodeId, x, y) => this.handleNodeMoved(nodeId, x, y),
       onConnectNodes: (fromId, toId) => this.handleConnectNodes(fromId, toId),
-      onZoomChange: (z) => this.updateZoomLabel(z)
+      onZoomChange: (z) => this.updateZoomLabel(z),
+      onCycleNodeStatus: (node) => this.cycleNodeStatus(node.id),
+      onCycleMilestoneStatus: (ms) => this.cycleMilestoneStatus(ms.id),
+      onDoubleClickNode: (node) => this.editNodeTitleQuick(node.id),
+      onDoubleClickMilestone: (ms) => this.editMilestoneTitleQuick(ms.id)
     });
 
     this.init();
   }
 
   async init() {
+    injectIconSprite();
     this.syncThemeFromStorage();
+    this.setSidebarCollapsed(this._sidebarCollapsed, { silent: true });
+    this.setInspectorOpen(false);
     this.buildColorSwatches();
     this.bindEvents();
     this.setupRealtimeListeners();
@@ -114,13 +225,29 @@ class RoadmapStudioApp {
     const requestedId = window.__INITIAL_ROADMAP_ID__ || params.get('id');
 
     await this.loadRoadmaps(requestedId);
+    await this.verifyDriveDirectoryOnStartup();
   }
 
   syncThemeFromStorage() {
-    const theme = localStorage.getItem('todolite_theme') || 'light';
+    const theme = localStorage.getItem('todolite_theme') || 'dark';
     const style = localStorage.getItem('todolite_style') || 'glass';
+    const accent = localStorage.getItem('todolite_accent') || DEFAULT_ACCENT;
+    const customAccent = localStorage.getItem('todolite_accent_custom') || '';
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.setAttribute('data-style', style);
+    applyAccentTokens(accent, customAccent, theme);
+    this.updateThemeIcon(theme);
+  }
+
+  updateThemeIcon(theme) {
+    if (!this.btnTheme) return;
+    const useEl = this.btnTheme.querySelector('use');
+    const href = theme === 'dark' ? '#tl-sun' : '#tl-moon';
+    if (useEl) {
+      useEl.setAttribute('href', href);
+    } else {
+      this.btnTheme.innerHTML = iconSvg(theme === 'dark' ? 'sun' : 'moon', 'ico ico-sm');
+    }
   }
 
   buildColorSwatches() {
@@ -146,14 +273,67 @@ class RoadmapStudioApp {
   bindEvents() {
     if (this.btnTheme) {
       this.btnTheme.addEventListener('click', () => {
-        const cur = document.documentElement.getAttribute('data-theme') || 'light';
+        const cur = document.documentElement.getAttribute('data-theme') || 'dark';
         const next = cur === 'dark' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', next);
+        const accent = localStorage.getItem('todolite_accent') || DEFAULT_ACCENT;
+        const customAccent = localStorage.getItem('todolite_accent_custom') || '';
+        applyAccentTokens(accent, customAccent, next);
+        this.updateThemeIcon(next);
+        if (this.exportModal?.classList.contains('open')) {
+          this.refreshExportPreview();
+        }
       });
     }
 
     if (this.btnNew) this.btnNew.addEventListener('click', () => this.openCreateModal());
     if (this.btnEmptyNew) this.btnEmptyNew.addEventListener('click', () => this.openCreateModal());
+    if (this.btnImport) this.btnImport.addEventListener('click', () => this.openImportModal());
+    if (this.btnEmptyImport) this.btnEmptyImport.addEventListener('click', () => this.openImportModal());
+    if (this.btnGdrive) this.btnGdrive.addEventListener('click', () => this.openGdriveModal());
+    if (this.btnGdriveFooter) this.btnGdriveFooter.addEventListener('click', () => this.openGdriveModal());
+    if (this.btnExport) this.btnExport.addEventListener('click', () => this.openExportModal());
+
+    // Sidebar collapse / expand
+    if (this.btnToggleSidebar) {
+      this.btnToggleSidebar.addEventListener('click', () => this.setSidebarCollapsed(true));
+    }
+    if (this.btnExpandSidebar) {
+      this.btnExpandSidebar.addEventListener('click', () => this.setSidebarCollapsed(false));
+    }
+
+    // Floating Inspector Drawer toggle
+    if (this.btnToggleInspector) {
+      this.btnToggleInspector.addEventListener('click', () => {
+        const isOverviewVisible = this.panelOverview?.style.display !== 'none';
+        if (this._inspectorOpen && isOverviewVisible) {
+          this.setInspectorOpen(false);
+        } else {
+          this.clearSelection({ closeInspector: false });
+          this.setInspectorOpen(true);
+        }
+      });
+    }
+    if (this.btnCloseOverview) {
+      this.btnCloseOverview.addEventListener('click', () => this.setInspectorOpen(false));
+    }
+
+    // Floating Help Popover
+    if (this.btnHelp && this.helpPopoverEl) {
+      this.btnHelp.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.toggleHelpPopover();
+      });
+      document.addEventListener('click', (e) => {
+        if (
+          this.helpPopoverEl.classList.contains('open') &&
+          !this.helpPopoverEl.contains(e.target) &&
+          !this.btnHelp.contains(e.target)
+        ) {
+          this.setHelpPopoverOpen(false);
+        }
+      });
+    }
 
     // Create Modal
     document.getElementById('btn-create-close')?.addEventListener('click', () => this.closeCreateModal());
@@ -171,12 +351,72 @@ class RoadmapStudioApp {
       if (e.key === 'Enter') this.submitCreateModal();
     });
 
+    // Export Modal
+    document.getElementById('btn-export-close')?.addEventListener('click', () => this.closeExportModal());
+    this.exportModal?.querySelectorAll('.export-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => this.switchExportTab(btn.dataset.exportTab));
+    });
+    document.getElementById('btn-export-png')?.addEventListener('click', () => this.exportAsPng());
+    document.getElementById('btn-export-drawio')?.addEventListener('click', () => this.exportAsDrawio());
+    document.getElementById('btn-export-md')?.addEventListener('click', () => this.exportAsMarkdown());
+    document.getElementById('btn-export-txt')?.addEventListener('click', () => this.exportAsPlainText());
+    document.getElementById('btn-export-copy')?.addEventListener('click', () => this.copyExportMarkdown());
+    document.getElementById('btn-export-json')?.addEventListener('click', () => this.exportAsJson());
+    this.exportModal?.addEventListener('click', (e) => {
+      if (e.target === this.exportModal) this.closeExportModal();
+    });
+
+    // Google Drive Modal
+    document.getElementById('btn-gdrive-close')?.addEventListener('click', () => this.closeGdriveModal());
+    document.getElementById('btn-gdrive-close-footer')?.addEventListener('click', () => this.closeGdriveModal());
+    this.gdriveModal?.addEventListener('click', (e) => {
+      if (e.target === this.gdriveModal) this.closeGdriveModal();
+    });
+    this.btnGdrivePickDir?.addEventListener('click', () => this.pickGdriveDirectory());
+    this.btnGdriveOpenDir?.addEventListener('click', () => this.openGdriveDirectory());
+    this.btnGdriveDisconnect?.addEventListener('click', () => this.disconnectGdrive());
+    this.btnGdriveSyncNow?.addEventListener('click', () => this.syncAllRoadmapsToDrive({ silent: false }));
+    this.gdriveAutoSyncCheck?.addEventListener('change', () => {
+      this._gdriveConfig.autoSync = Boolean(this.gdriveAutoSyncCheck.checked);
+      this.saveDriveConfig();
+      this.refreshDriveStatusUi();
+    });
+    this.gdriveTimelineFormatSelect?.addEventListener('change', () => {
+      this._gdriveConfig.timelineFormat = this.gdriveTimelineFormatSelect.value || 'drawio_txt';
+      this.saveDriveConfig();
+      if (this._gdriveConfig.enabled && this._gdriveConfig.directory && this._gdriveConfig.autoSync) {
+        this.syncAllRoadmapsToDrive({ silent: true });
+      }
+    });
+    this.gdriveIncludePngCheck?.addEventListener('change', () => {
+      this._gdriveConfig.includePng = Boolean(this.gdriveIncludePngCheck.checked);
+      this.saveDriveConfig();
+      if (this._gdriveConfig.enabled && this._gdriveConfig.directory && this._gdriveConfig.autoSync) {
+        this.syncAllRoadmapsToDrive({ silent: true });
+      }
+    });
+    this.gdriveDeleteOnRemoveCheck?.addEventListener('change', () => {
+      this._gdriveConfig.deleteOnRemove = Boolean(this.gdriveDeleteOnRemoveCheck.checked);
+      this.saveDriveConfig();
+    });
+
+    // Import Modal
+    document.getElementById('btn-import-close')?.addEventListener('click', () => this.closeImportModal());
+    document.getElementById('btn-import-cancel')?.addEventListener('click', () => this.closeImportModal());
+    document.getElementById('btn-import-pick-file')?.addEventListener('click', () => this.pickImportFile());
+    this.btnImportCopyPrompt?.addEventListener('click', () => this.copyAiImportPrompt());
+    this.importRawInput?.addEventListener('input', () => this.handleImportTextChange());
+    this.btnImportSubmit?.addEventListener('click', () => this.submitImportModal());
+    this.importModal?.addEventListener('click', (e) => {
+      if (e.target === this.importModal) this.closeImportModal();
+    });
+
     // Confirm Modal
     document.getElementById('btn-confirm-close')?.addEventListener('click', () => this.resolveConfirm(false));
     document.getElementById('btn-confirm-cancel')?.addEventListener('click', () => this.resolveConfirm(false));
     document.getElementById('btn-confirm-ok')?.addEventListener('click', () => this.resolveConfirm(true));
 
-    // Title & Overview Visibility
+    // Title & Overview Visibility & General Note
     this.titleInput?.addEventListener('change', async () => {
       const rm = this.getActiveRoadmap();
       if (!rm) return;
@@ -191,13 +431,24 @@ class RoadmapStudioApp {
       await this.updateRoadmapMeta(rm.id, rm.title, this.ovVisibleCheck.checked ? 1 : 0);
     });
 
+    this.ovNoteInput?.addEventListener('input', () => {
+      if (!this.currentData) return;
+      const val = this.ovNoteInput.value;
+      this.currentData.note = val;
+      if (this.ovNoteCountEl) {
+        this.ovNoteCountEl.textContent = `${val.length} ký tự`;
+      }
+      if (this.inspectorNoteDot) {
+        this.inspectorNoteDot.style.display = val.trim() ? 'block' : 'none';
+      }
+      this.scheduleAutoSave();
+    });
+
     // Flowchart Toolbar
     this.btnAddNode?.addEventListener('click', () => this.addFlowchartNode());
     this.btnToggleConnect?.addEventListener('click', () => this.toggleConnectMode());
 
     // Timeline Toolbar
-    this.tlStartInput?.addEventListener('change', () => this.handleTimelineRangeChange());
-    this.tlEndInput?.addEventListener('change', () => this.handleTimelineRangeChange());
     this.btnAddMilestone?.addEventListener('click', () => this.addTimelineMilestone());
 
     // Zoom Controls
@@ -246,10 +497,6 @@ class RoadmapStudioApp {
     this.btnDeleteEdge?.addEventListener('click', () => this.deleteSelectedItem());
 
     // Milestone Inspector Inputs
-    this.msDateInput?.addEventListener('change', () => {
-      if (!this.msDateInput.value) return;
-      this.updateSelectedMilestone({ date: this.msDateInput.value });
-    });
     this.msTitleInput?.addEventListener('input', () => {
       this.updateSelectedMilestone({ title: this.msTitleInput.value });
     });
@@ -264,12 +511,32 @@ class RoadmapStudioApp {
     // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (RoadmapDatePicker.activeInstance) {
+          RoadmapDatePicker.closeActive();
+          return;
+        }
+        if (this.exportModal?.classList.contains('open')) {
+          this.closeExportModal();
+          return;
+        }
+        if (this.gdriveModal?.classList.contains('open')) {
+          this.closeGdriveModal();
+          return;
+        }
+        if (this.importModal?.classList.contains('open')) {
+          this.closeImportModal();
+          return;
+        }
         if (this.createModal?.classList.contains('open')) {
           this.closeCreateModal();
           return;
         }
         if (this.confirmModal?.classList.contains('open')) {
           this.resolveConfirm(false);
+          return;
+        }
+        if (this.helpPopoverEl?.classList.contains('open')) {
+          this.setHelpPopoverOpen(false);
           return;
         }
         if (this.connectMode) {
@@ -291,6 +558,7 @@ class RoadmapStudioApp {
     // Flush pending autosave on close
     window.addEventListener('beforeunload', () => {
       this.flushPendingSave();
+      this.flushPendingDriveSync();
     });
   }
 
@@ -300,8 +568,13 @@ class RoadmapStudioApp {
       if (typeof listenEvent === 'function') {
         listenEvent('app_theme_synced', (event) => {
           const payload = event.payload || {};
+          const nextTheme = payload.theme || document.documentElement.getAttribute('data-theme') || 'dark';
           if (payload.theme) document.documentElement.setAttribute('data-theme', payload.theme);
           if (payload.style) document.documentElement.setAttribute('data-style', payload.style);
+          const accent = localStorage.getItem('todolite_accent') || DEFAULT_ACCENT;
+          const customAccent = localStorage.getItem('todolite_accent_custom') || '';
+          applyAccentTokens(accent, customAccent, nextTheme);
+          this.updateThemeIcon(nextTheme);
         });
         listenEvent('roadmap_studio_select', (event) => {
           const targetId = event.payload;
@@ -310,7 +583,12 @@ class RoadmapStudioApp {
       }
 
       window.addEventListener('storage', (e) => {
-        if (e.key === 'todolite_theme' || e.key === 'todolite_style') {
+        if (
+          e.key === 'todolite_theme' ||
+          e.key === 'todolite_style' ||
+          e.key === 'todolite_accent' ||
+          e.key === 'todolite_accent_custom'
+        ) {
           this.syncThemeFromStorage();
         }
       });
@@ -347,9 +625,51 @@ class RoadmapStudioApp {
     return this.roadmaps.find(r => r.id === this.activeRoadmapId) || null;
   }
 
+  setSidebarCollapsed(collapsed, { silent = false } = {}) {
+    this._sidebarCollapsed = Boolean(collapsed);
+    if (this.appEl) {
+      this.appEl.classList.toggle('is-sidebar-collapsed', this._sidebarCollapsed);
+    }
+    try {
+      localStorage.setItem('todolite_studio_sidebar_collapsed', String(this._sidebarCollapsed));
+    } catch {}
+    if (!silent && this.getActiveRoadmap()) {
+      setTimeout(() => {
+        this.renderer.fitToView();
+        this.updateZoomLabel(this.renderer.getZoom());
+      }, 240);
+    }
+  }
+
+  setInspectorOpen(open) {
+    this._inspectorOpen = Boolean(open);
+    if (this.inspectorEl) {
+      this.inspectorEl.classList.toggle('is-open', this._inspectorOpen);
+    }
+    if (this.btnToggleInspector) {
+      const isOverview = this._inspectorOpen && this.panelOverview?.style.display !== 'none';
+      this.btnToggleInspector.classList.toggle('active', isOverview);
+      this.btnToggleInspector.setAttribute('aria-expanded', String(this._inspectorOpen));
+    }
+  }
+
+  setHelpPopoverOpen(open) {
+    if (!this.helpPopoverEl || !this.btnHelp) return;
+    const isOpen = Boolean(open);
+    this.helpPopoverEl.classList.toggle('open', isOpen);
+    this.helpPopoverEl.setAttribute('aria-hidden', String(!isOpen));
+    this.btnHelp.classList.toggle('active', isOpen);
+    this.btnHelp.setAttribute('aria-expanded', String(isOpen));
+  }
+
+  toggleHelpPopover() {
+    this.setHelpPopoverOpen(!this.helpPopoverEl?.classList.contains('open'));
+  }
+
   showEmptyState(isEmpty) {
     if (this.emptyOverlay) this.emptyOverlay.style.display = isEmpty ? 'flex' : 'none';
     if (this.toolbarEl) this.toolbarEl.style.visibility = isEmpty ? 'hidden' : 'visible';
+    if (this.floatingDockEl) this.floatingDockEl.style.display = isEmpty ? 'none' : 'flex';
     if (isEmpty) {
       this.canvasMountEl.innerHTML = '';
       this.clearSelection();
@@ -363,65 +683,48 @@ class RoadmapStudioApp {
 
     const visibleCount = this.roadmaps.filter(r => r.is_visible === 1).length;
     if (this.sidebarCountEl) {
-      this.sidebarCountEl.textContent = `Hiển thị trên TodoLite: ${visibleCount} / ${this.roadmaps.length}`;
+      this.sidebarCountEl.textContent = `${visibleCount}/${this.roadmaps.length} hiện`;
     }
 
     this.roadmaps.forEach((rm, index) => {
+      const parsed = parseRoadmapData(rm.kind, rm.data_json);
+      const prog = computeRoadmapProgress(rm.kind, parsed);
+      const isVisible = rm.is_visible === 1;
+
       const row = document.createElement('div');
-      row.className = `studio-rm-item ${rm.id === this.activeRoadmapId ? 'active' : ''}`;
+      row.className = `studio-rm-item ${rm.id === this.activeRoadmapId ? 'active' : ''} ${!isVisible ? 'is-hidden' : ''}`;
       row.addEventListener('click', (e) => {
-        if (e.target.closest('button') || e.target.closest('.studio-switch')) return;
+        if (e.target.closest('button')) return;
         this.selectRoadmap(rm.id);
       });
 
-      const top = document.createElement('div');
-      top.className = 'studio-rm-item-top';
-
       const icon = document.createElement('span');
       icon.className = 'studio-rm-kind-icon';
-      icon.textContent = rm.kind === 'timeline' ? '📅' : '🕸️';
-      icon.title = rm.kind === 'timeline' ? 'Dạng 2: Timeline' : 'Dạng 1: Sơ đồ khối';
-      top.appendChild(icon);
+      icon.innerHTML = iconSvg(rm.kind === 'timeline' ? 'timeline' : 'roadmap', 'ico ico-sm');
+      icon.title = rm.kind === 'timeline' ? 'Timeline' : 'Sơ đồ khối';
+      row.appendChild(icon);
 
       const title = document.createElement('span');
       title.className = 'studio-rm-item-title';
       title.textContent = rm.title || 'Lộ trình';
-      top.appendChild(title);
+      title.title = rm.title || 'Lộ trình';
+      row.appendChild(title);
 
-      const actions = document.createElement('div');
-      actions.className = 'studio-rm-item-actions';
+      const progChip = document.createElement('span');
+      progChip.className = 'studio-rm-progress-chip';
+      progChip.textContent = `${prog.done}/${prog.total}`;
+      row.appendChild(progChip);
 
-      const visLabel = document.createElement('label');
-      visLabel.className = 'studio-rm-vis-label';
-      visLabel.title = 'Bật/tắt hiển thị lộ trình này lên cửa sổ TodoLite';
+      const rowTools = document.createElement('div');
+      rowTools.className = 'studio-rm-row-tools';
 
-      const sw = document.createElement('span');
-      sw.className = 'studio-switch small';
-      const chk = document.createElement('input');
-      chk.type = 'checkbox';
-      chk.checked = rm.is_visible === 1;
-      chk.addEventListener('change', async (e) => {
-        e.stopPropagation();
-        await this.updateRoadmapMeta(rm.id, rm.title, chk.checked ? 1 : 0);
-      });
-      const slider = document.createElement('span');
-      slider.className = 'studio-slider';
-      sw.appendChild(chk);
-      sw.appendChild(slider);
-
-      const visText = document.createElement('span');
-      visText.textContent = rm.is_visible === 1 ? 'Đang hiện' : 'Đang ẩn';
-
-      visLabel.appendChild(sw);
-      visLabel.appendChild(visText);
-
-      const miniBtns = document.createElement('div');
-      miniBtns.className = 'studio-mini-btns';
+      const hoverActions = document.createElement('div');
+      hoverActions.className = 'studio-rm-hover-actions';
 
       const btnUp = document.createElement('button');
       btnUp.type = 'button';
       btnUp.className = 'studio-mini-btn';
-      btnUp.textContent = '↑';
+      btnUp.innerHTML = iconSvg('chevron-up', 'ico ico-xs');
       btnUp.title = 'Di chuyển lên';
       btnUp.disabled = index === 0;
       btnUp.addEventListener('click', (e) => {
@@ -432,7 +735,7 @@ class RoadmapStudioApp {
       const btnDown = document.createElement('button');
       btnDown.type = 'button';
       btnDown.className = 'studio-mini-btn';
-      btnDown.textContent = '↓';
+      btnDown.innerHTML = iconSvg('chevron-down', 'ico ico-xs');
       btnDown.title = 'Di chuyển xuống';
       btnDown.disabled = index === this.roadmaps.length - 1;
       btnDown.addEventListener('click', (e) => {
@@ -443,22 +746,34 @@ class RoadmapStudioApp {
       const btnDel = document.createElement('button');
       btnDel.type = 'button';
       btnDel.className = 'studio-mini-btn danger';
-      btnDel.textContent = '🗑';
+      btnDel.innerHTML = iconSvg('trash', 'ico ico-xs');
       btnDel.title = 'Xóa lộ trình';
       btnDel.addEventListener('click', (e) => {
         e.stopPropagation();
         this.deleteRoadmap(rm);
       });
 
-      miniBtns.appendChild(btnUp);
-      miniBtns.appendChild(btnDown);
-      miniBtns.appendChild(btnDel);
+      hoverActions.appendChild(btnUp);
+      hoverActions.appendChild(btnDown);
+      hoverActions.appendChild(btnDel);
 
-      actions.appendChild(visLabel);
-      actions.appendChild(miniBtns);
+      const btnVis = document.createElement('button');
+      btnVis.type = 'button';
+      btnVis.className = `studio-vis-btn ${!isVisible ? 'is-hidden' : ''}`;
+      btnVis.innerHTML = iconSvg(isVisible ? 'eye' : 'eye-off', 'ico ico-xs');
+      btnVis.title = isVisible
+        ? 'Đang hiện trên TodoLite (nhấp để ẩn)'
+        : 'Đang ẩn khỏi TodoLite (nhấp để hiện)';
+      btnVis.setAttribute('aria-label', btnVis.title);
+      btnVis.setAttribute('aria-pressed', String(isVisible));
+      btnVis.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await this.updateRoadmapMeta(rm.id, rm.title, isVisible ? 0 : 1);
+      });
 
-      row.appendChild(top);
-      row.appendChild(actions);
+      rowTools.appendChild(hoverActions);
+      rowTools.appendChild(btnVis);
+      row.appendChild(rowTools);
       this.listEl.appendChild(row);
     });
   }
@@ -478,7 +793,7 @@ class RoadmapStudioApp {
 
     if (this.titleInput) this.titleInput.value = rm.title || '';
     if (this.kindBadge) {
-      this.kindBadge.textContent = rm.kind === 'timeline' ? 'Dạng 2: Timeline' : 'Dạng 1: Sơ đồ khối';
+      this.kindBadge.textContent = rm.kind === 'timeline' ? 'Timeline' : 'Sơ đồ khối';
       this.kindBadge.className = `studio-kind-badge ${rm.kind === 'timeline' ? 'timeline' : ''}`;
     }
 
@@ -487,9 +802,10 @@ class RoadmapStudioApp {
     if (this.timelineTools) this.timelineTools.style.display = isTimeline ? 'flex' : 'none';
 
     if (isTimeline) {
-      if (this.tlStartInput) this.tlStartInput.value = this.currentData.startDate;
-      if (this.tlEndInput) this.tlEndInput.value = this.currentData.endDate;
+      this.tlStartPicker.setValue(this.currentData.startDate, { silent: true });
+      this.tlEndPicker.setValue(this.currentData.endDate, { silent: true });
     }
+    RoadmapDatePicker.closeActive();
 
     this.renderSidebar();
     this.updateOverviewPanel();
@@ -541,6 +857,7 @@ class RoadmapStudioApp {
       });
       this.closeCreateModal();
       await this.loadRoadmaps(created?.id);
+      if (created?.id) this.scheduleDriveSync(created.id);
       this.showToast(`Đã tạo lộ trình "${title}"`);
     } catch (err) {
       console.error('Failed to create roadmap:', err);
@@ -563,6 +880,7 @@ class RoadmapStudioApp {
       if (id === this.activeRoadmapId) {
         this.updateOverviewPanel();
       }
+      this.scheduleDriveSync(id);
     } catch (err) {
       console.error('Failed to update roadmap meta:', err);
       this.showToast('Lỗi cập nhật thông tin lộ trình.', 'error');
@@ -599,7 +917,9 @@ class RoadmapStudioApp {
     }
 
     try {
+      this.cancelDriveSyncFor(rm.id);
       await Bridge.invoke('delete_roadmap', { id: rm.id });
+      await this.handleRoadmapDeletedDriveSync(rm);
       this.showToast(`Đã xóa "${rm.title}"`);
       await this.loadRoadmaps();
     } catch (err) {
@@ -658,9 +978,10 @@ class RoadmapStudioApp {
         this.roadmaps[idx] = updated;
       }
       if (this.saveStatusEl) {
-        this.saveStatusEl.textContent = 'Đã lưu ✓';
+        this.saveStatusEl.textContent = 'Đã lưu';
         this.saveStatusEl.classList.remove('saving');
       }
+      this.scheduleDriveSync(id);
     } catch (err) {
       console.error('Auto-save failed:', err);
       if (this.saveStatusEl) {
@@ -709,7 +1030,7 @@ class RoadmapStudioApp {
       this.btnToggleConnect.classList.toggle('active', this.connectMode);
     }
     if (this.connectBanner) {
-      this.connectBanner.style.display = this.connectMode ? 'block' : 'none';
+      this.connectBanner.style.display = this.connectMode ? 'inline-flex' : 'none';
     }
   }
 
@@ -752,15 +1073,15 @@ class RoadmapStudioApp {
     const rm = this.getActiveRoadmap();
     if (!rm || rm.kind !== 'timeline' || !this.currentData) return;
 
-    const nextStart = this.tlStartInput?.value;
-    const nextEnd = this.tlEndInput?.value;
+    const nextStart = this.tlStartPicker.getValue();
+    const nextEnd = this.tlEndPicker.getValue();
     const startMs = parseUtcDate(nextStart);
     const endMs = parseUtcDate(nextEnd);
 
     if (startMs === null || endMs === null || endMs <= startMs) {
       this.showToast('Ngày kết thúc phải lớn hơn ngày bắt đầu.', 'error');
-      if (this.tlStartInput) this.tlStartInput.value = this.currentData.startDate;
-      if (this.tlEndInput) this.tlEndInput.value = this.currentData.endDate;
+      this.tlStartPicker.setValue(this.currentData.startDate, { silent: true });
+      this.tlEndPicker.setValue(this.currentData.endDate, { silent: true });
       return;
     }
 
@@ -800,6 +1121,64 @@ class RoadmapStudioApp {
     this.scheduleAutoSave();
   }
 
+  cycleNodeStatus(nodeId) {
+    if (!this.currentData) return;
+    const node = (this.currentData.nodes || []).find(n => n.id === nodeId);
+    if (!node) return;
+    const order = ['todo', 'doing', 'done'];
+    const curIdx = order.indexOf(node.status || 'todo');
+    node.status = order[(curIdx + 1) % order.length];
+    this.renderer.patchNode(node);
+    if (this.selectedType === 'node' && this.selectedId === node.id) {
+      this.syncStatusButtons(this.nodeStatusGroup, node.status);
+    }
+    this.syncSidebarProgressChip();
+    this.updateOverviewPanel();
+    this.scheduleAutoSave();
+  }
+
+  cycleMilestoneStatus(msId) {
+    if (!this.currentData) return;
+    const ms = (this.currentData.milestones || []).find(m => m.id === msId);
+    if (!ms) return;
+    const order = ['todo', 'doing', 'done'];
+    const curIdx = order.indexOf(ms.status || 'todo');
+    ms.status = order[(curIdx + 1) % order.length];
+    this.renderer.patchMilestone(ms);
+    if (this.selectedType === 'milestone' && this.selectedId === ms.id) {
+      this.syncStatusButtons(this.msStatusGroup, ms.status);
+    }
+    this.syncSidebarProgressChip();
+    this.updateOverviewPanel();
+    this.scheduleAutoSave();
+  }
+
+  editNodeTitleQuick(nodeId) {
+    this.selectItem('node', nodeId);
+    requestAnimationFrame(() => {
+      this.nodeTitleInput?.focus();
+      this.nodeTitleInput?.select();
+    });
+  }
+
+  editMilestoneTitleQuick(msId) {
+    this.selectItem('milestone', msId);
+    requestAnimationFrame(() => {
+      this.msTitleInput?.focus();
+      this.msTitleInput?.select();
+    });
+  }
+
+  syncSidebarProgressChip() {
+    const rm = this.getActiveRoadmap();
+    if (!rm || !this.currentData) return;
+    const prog = computeRoadmapProgress(rm.kind, this.currentData);
+    const activeChip = this.listEl?.querySelector('.studio-rm-item.active .studio-rm-progress-chip');
+    if (activeChip) {
+      activeChip.textContent = `${prog.done}/${prog.total}`;
+    }
+  }
+
   /* ----------------------------------------------------------------------
    * SELECTION & INSPECTOR
    * ---------------------------------------------------------------------- */
@@ -821,6 +1200,7 @@ class RoadmapStudioApp {
       this.nodeDescInput.value = node.description || '';
       this.syncStatusButtons(this.nodeStatusGroup, node.status || 'todo');
       this.syncColorSwatches(this.nodeColorsEl, node.color || ROADMAP_COLORS[0]);
+      this.setInspectorOpen(true);
     } else if (type === 'edge') {
       const edge = this.getSelectedEdge();
       if (!edge) return this.clearSelection();
@@ -830,30 +1210,38 @@ class RoadmapStudioApp {
         const isArrow = btn.dataset.arrow === 'true';
         btn.classList.toggle('active', (edge.arrow !== false) === isArrow);
       });
+      this.setInspectorOpen(true);
     } else if (type === 'milestone') {
       const ms = (this.currentData?.milestones || []).find(m => m.id === id);
       if (!ms) return this.clearSelection();
       this.panelMilestone.style.display = 'flex';
-      this.msDateInput.value = ms.date || '';
+      this.msDatePicker.setValue(ms.date || '', { silent: true });
       this.msTitleInput.value = ms.title || '';
       this.msDescInput.value = ms.description || '';
       this.syncStatusButtons(this.msStatusGroup, ms.status || 'todo');
       this.syncColorSwatches(this.msColorsEl, ms.color || ROADMAP_COLORS[0]);
+      this.setInspectorOpen(true);
     } else {
       this.clearSelection();
     }
   }
 
-  clearSelection() {
+  clearSelection({ closeInspector = true } = {}) {
     this.selectedType = null;
     this.selectedId = null;
     this.renderer.setSelection(null, null);
+    RoadmapDatePicker.closeActive();
 
     this.panelNode.style.display = 'none';
     this.panelEdge.style.display = 'none';
     this.panelMilestone.style.display = 'none';
     this.panelOverview.style.display = 'flex';
     this.updateOverviewPanel();
+    if (closeInspector) {
+      this.setInspectorOpen(false);
+    } else if (this.btnToggleInspector) {
+      this.btnToggleInspector.classList.toggle('active', this._inspectorOpen);
+    }
   }
 
   updateOverviewPanel() {
@@ -863,13 +1251,19 @@ class RoadmapStudioApp {
       if (this.ovVisibleCheck) this.ovVisibleCheck.checked = false;
       if (this.ovProgressBar) this.ovProgressBar.style.width = '0%';
       if (this.ovProgressText) this.ovProgressText.textContent = '0/0';
+      if (this.ovNoteInput) {
+        this.ovNoteInput.value = '';
+        this.ovNoteInput.disabled = true;
+      }
+      if (this.ovNoteCountEl) this.ovNoteCountEl.textContent = '0 ký tự';
+      if (this.inspectorNoteDot) this.inspectorNoteDot.style.display = 'none';
       return;
     }
 
     if (this.ovKindEl) {
       this.ovKindEl.textContent = rm.kind === 'timeline'
-        ? 'Dạng 2: Thanh Timeline ngang'
-        : 'Dạng 1: Sơ đồ khối (Flowchart)';
+        ? 'Thanh Timeline ngang'
+        : 'Sơ đồ khối (Flowchart)';
     }
     if (this.ovVisibleCheck) {
       this.ovVisibleCheck.checked = rm.is_visible === 1;
@@ -877,6 +1271,20 @@ class RoadmapStudioApp {
     const prog = computeRoadmapProgress(rm.kind, this.currentData);
     if (this.ovProgressBar) this.ovProgressBar.style.width = `${prog.percent}%`;
     if (this.ovProgressText) this.ovProgressText.textContent = `${prog.done}/${prog.total} xong`;
+
+    const noteVal = this.currentData.note || '';
+    if (this.ovNoteInput) {
+      this.ovNoteInput.disabled = false;
+      if (this.ovNoteInput.value !== noteVal) {
+        this.ovNoteInput.value = noteVal;
+      }
+    }
+    if (this.ovNoteCountEl) {
+      this.ovNoteCountEl.textContent = `${noteVal.length} ký tự`;
+    }
+    if (this.inspectorNoteDot) {
+      this.inspectorNoteDot.style.display = noteVal.trim() ? 'block' : 'none';
+    }
   }
 
   syncStatusButtons(groupEl, status) {
@@ -899,6 +1307,7 @@ class RoadmapStudioApp {
 
     if (patch.status !== undefined) {
       this.syncStatusButtons(this.nodeStatusGroup, node.status);
+      this.syncSidebarProgressChip();
       this.updateOverviewPanel();
     }
     if (patch.color !== undefined) this.syncColorSwatches(this.nodeColorsEl, node.color);
@@ -936,6 +1345,7 @@ class RoadmapStudioApp {
 
     if (patch.status !== undefined) {
       this.syncStatusButtons(this.msStatusGroup, ms.status);
+      this.syncSidebarProgressChip();
       this.updateOverviewPanel();
     }
     if (patch.color !== undefined) this.syncColorSwatches(this.msColorsEl, ms.color);
@@ -971,6 +1381,905 @@ class RoadmapStudioApp {
     this.renderer.render(rm.kind, this.currentData, { preserveViewport: true });
     this.updateOverviewPanel();
     this.scheduleAutoSave();
+  }
+
+  /* ----------------------------------------------------------------------
+   * EXPORT & IMPORT ROADMAP
+   * ---------------------------------------------------------------------- */
+  openExportModal() {
+    const rm = this.getActiveRoadmap();
+    if (!rm || !this.currentData || !this.exportModal) {
+      this.showToast('Vui lòng chọn một lộ trình để xuất.', 'error');
+      return;
+    }
+    this.switchExportTab('image');
+    this.refreshExportPreview();
+    this.exportModal.classList.add('open');
+    this.exportModal.setAttribute('aria-hidden', 'false');
+  }
+
+  closeExportModal() {
+    if (!this.exportModal) return;
+    this.exportModal.classList.remove('open');
+    this.exportModal.setAttribute('aria-hidden', 'true');
+  }
+
+  switchExportTab(tabName) {
+    const isImg = tabName !== 'text';
+    this.exportModal?.querySelectorAll('.export-tab-btn').forEach(btn => {
+      const active = (btn.dataset.exportTab === 'image') === isImg;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    if (this.exportImgWrap) this.exportImgWrap.style.display = isImg ? 'flex' : 'none';
+    if (this.exportTextWrap) this.exportTextWrap.style.display = isImg ? 'none' : 'flex';
+  }
+
+  refreshExportPreview() {
+    const rm = this.getActiveRoadmap();
+    if (!rm || !this.currentData) return;
+    const theme = document.documentElement.getAttribute('data-theme') || 'light';
+
+    this._exportMarkdownText = exportRoadmapToMarkdown(rm, this.currentData);
+    if (this.exportTextEl) {
+      this.exportTextEl.value = this._exportMarkdownText;
+    }
+
+    try {
+      this._exportPngDataUrl = renderRoadmapToPngDataUrl(rm, this.currentData, theme);
+      if (this.exportImgEl) {
+        this.exportImgEl.src = this._exportPngDataUrl;
+      }
+    } catch (err) {
+      console.error('Failed to render roadmap PNG preview:', err);
+      this._exportPngDataUrl = null;
+      this.showToast('Không thể tạo ảnh xem trước.', 'error');
+    }
+  }
+
+  async exportAsPng() {
+    const rm = this.getActiveRoadmap();
+    if (!rm || !this.currentData) return;
+    if (!this._exportPngDataUrl) {
+      this.refreshExportPreview();
+    }
+    if (!this._exportPngDataUrl) return;
+
+    const defaultName = `${sanitizeFilename(rm.title)}.png`;
+    try {
+      const savedPath = await Bridge.saveFileWithDialog({
+        default_name: defaultName,
+        filter_name: 'Ảnh PNG',
+        extensions: ['png'],
+        content_base64: this._exportPngDataUrl
+      });
+      if (savedPath) {
+        this.showToast(`Đã lưu ảnh lộ trình: ${defaultName}`);
+      }
+    } catch (err) {
+      console.error('Export PNG failed:', err);
+      this.showToast('Lỗi khi lưu ảnh PNG: ' + err.message, 'error');
+    }
+  }
+
+  async exportAsMarkdown() {
+    const rm = this.getActiveRoadmap();
+    if (!rm || !this.currentData) return;
+    const md = this._exportMarkdownText || exportRoadmapToMarkdown(rm, this.currentData);
+    const defaultName = `${sanitizeFilename(rm.title)}.md`;
+    try {
+      const savedPath = await Bridge.saveFileWithDialog({
+        default_name: defaultName,
+        filter_name: 'Văn bản Markdown',
+        extensions: ['md'],
+        content_text: md
+      });
+      if (savedPath) {
+        this.showToast(`Đã lưu văn bản lộ trình: ${defaultName}`);
+      }
+    } catch (err) {
+      console.error('Export Markdown failed:', err);
+      this.showToast('Lỗi khi lưu văn bản: ' + err.message, 'error');
+    }
+  }
+
+  async exportAsPlainText() {
+    const rm = this.getActiveRoadmap();
+    if (!rm || !this.currentData) return;
+    const txt = exportRoadmapToPlainText(rm, this.currentData);
+    const defaultName = `${sanitizeFilename(rm.title)}.txt`;
+    try {
+      const savedPath = await Bridge.saveFileWithDialog({
+        default_name: defaultName,
+        filter_name: 'Văn bản thuần (.txt)',
+        extensions: ['txt'],
+        content_text: txt
+      });
+      if (savedPath) {
+        this.showToast(`Đã lưu tệp văn bản: ${defaultName}`);
+      }
+    } catch (err) {
+      console.error('Export TXT failed:', err);
+      this.showToast('Lỗi khi lưu tệp văn bản: ' + err.message, 'error');
+    }
+  }
+
+  async exportAsDrawio() {
+    const rm = this.getActiveRoadmap();
+    if (!rm || !this.currentData) return;
+    const xml = exportRoadmapToDrawio(rm, this.currentData);
+    const defaultName = `${sanitizeFilename(rm.title)}.drawio`;
+    try {
+      const savedPath = await Bridge.saveFileWithDialog({
+        default_name: defaultName,
+        filter_name: 'Sơ đồ diagrams.net (.drawio)',
+        extensions: ['drawio'],
+        content_text: xml
+      });
+      if (savedPath) {
+        this.showToast(`Đã lưu sơ đồ: ${defaultName}`);
+      }
+    } catch (err) {
+      console.error('Export Draw.io failed:', err);
+      this.showToast('Lỗi khi lưu tệp .drawio: ' + err.message, 'error');
+    }
+  }
+
+  async copyExportMarkdown() {
+    const rm = this.getActiveRoadmap();
+    if (!rm || !this.currentData) return;
+    const md = this._exportMarkdownText || exportRoadmapToMarkdown(rm, this.currentData);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(md);
+      } else if (this.exportTextEl) {
+        this.switchExportTab('text');
+        this.exportTextEl.select();
+        document.execCommand('copy');
+      }
+      this.showToast('Đã sao chép tóm tắt lộ trình vào clipboard!');
+    } catch (err) {
+      console.error('Copy failed:', err);
+      this.showToast('Không thể sao chép văn bản.', 'error');
+    }
+  }
+
+  async exportAsJson() {
+    const rm = this.getActiveRoadmap();
+    if (!rm || !this.currentData) return;
+    const jsonStr = exportRoadmapToJson(rm, this.currentData);
+    const defaultName = `${sanitizeFilename(rm.title)}.json`;
+    try {
+      const savedPath = await Bridge.saveFileWithDialog({
+        default_name: defaultName,
+        filter_name: 'Tệp Lộ Trình JSON',
+        extensions: ['json'],
+        content_text: jsonStr
+      });
+      if (savedPath) {
+        this.showToast(`Đã xuất tệp dữ liệu: ${defaultName}`);
+      }
+    } catch (err) {
+      console.error('Export JSON failed:', err);
+      this.showToast('Lỗi khi xuất tệp JSON: ' + err.message, 'error');
+    }
+  }
+
+  openImportModal() {
+    if (!this.importModal) return;
+    this._parsedImport = null;
+    if (this.importFileStatus) this.importFileStatus.textContent = 'Chưa chọn tệp';
+    if (this.importRawInput) this.importRawInput.value = '';
+    if (this.importTitleInput) this.importTitleInput.value = '';
+    if (this.importSingleTitleWrap) this.importSingleTitleWrap.style.display = 'none';
+    if (this.importVisibleCheck) this.importVisibleCheck.checked = true;
+    if (this.btnImportSubmit) this.btnImportSubmit.disabled = true;
+    if (this._copyPromptTimer) {
+      clearTimeout(this._copyPromptTimer);
+      this._copyPromptTimer = null;
+    }
+    if (this.btnImportCopyPrompt) {
+      this.btnImportCopyPrompt.classList.remove('is-copied');
+      this.btnImportCopyPrompt.innerHTML = `${iconSvg('sparkles', 'ico ico-sm')}<span>Copy Prompt cho AI</span>`;
+    }
+    this.renderImportPreviewEmpty();
+
+    this.importModal.classList.add('open');
+    this.importModal.setAttribute('aria-hidden', 'false');
+    setTimeout(() => this.importRawInput?.focus(), 60);
+  }
+
+  async copyAiImportPrompt() {
+    const promptText = buildAiRoadmapPrompt();
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(promptText);
+      } else {
+        const temp = document.createElement('textarea');
+        temp.value = promptText;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.left = '-9999px';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+      }
+
+      if (this.btnImportCopyPrompt) {
+        this.btnImportCopyPrompt.classList.add('is-copied');
+        this.btnImportCopyPrompt.innerHTML = `${iconSvg('check', 'ico ico-sm')}<span>Đã copy Prompt</span>`;
+        if (this._copyPromptTimer) clearTimeout(this._copyPromptTimer);
+        this._copyPromptTimer = setTimeout(() => {
+          if (this.btnImportCopyPrompt) {
+            this.btnImportCopyPrompt.classList.remove('is-copied');
+            this.btnImportCopyPrompt.innerHTML = `${iconSvg('sparkles', 'ico ico-sm')}<span>Copy Prompt cho AI</span>`;
+          }
+          this._copyPromptTimer = null;
+        }, 2200);
+      }
+
+      this.showToast('Đã sao chép Prompt! Dán vào Gemini/ChatGPT kèm lộ trình rồi dán JSON trả về vào đây.');
+    } catch (err) {
+      console.error('Copy AI prompt failed:', err);
+      this.showToast('Không thể sao chép Prompt.', 'error');
+    }
+  }
+
+  closeImportModal() {
+    if (!this.importModal) return;
+    this.importModal.classList.remove('open');
+    this.importModal.setAttribute('aria-hidden', 'true');
+  }
+
+  renderImportPreviewEmpty() {
+    if (!this.importPreviewBox) return;
+    this.importPreviewBox.className = 'import-preview-card is-empty';
+    this.importPreviewBox.innerHTML = '<span>Chọn tệp hoặc dán nội dung để xem trước lộ trình sẽ nạp.</span>';
+  }
+
+  async pickImportFile() {
+    try {
+      const content = await Bridge.openFileWithDialog({
+        title: 'Chọn tệp Lộ Trình (.json, .md, .txt)',
+        filter_name: 'Tệp Lộ Trình',
+        extensions: ['json', 'md', 'txt']
+      });
+      if (content === null || content === undefined) return;
+      if (this.importFileStatus) {
+        this.importFileStatus.textContent = `Đã đọc tệp (${content.length} ký tự)`;
+      }
+      if (this.importRawInput) {
+        this.importRawInput.value = content;
+      }
+      this.handleImportTextChange();
+    } catch (err) {
+      console.error('Failed to pick import file:', err);
+      this.showToast('Không thể đọc tệp đã chọn: ' + err.message, 'error');
+    }
+  }
+
+  handleImportTextChange() {
+    const raw = this.importRawInput?.value || '';
+    if (!raw.trim()) {
+      this._parsedImport = null;
+      if (this.importSingleTitleWrap) this.importSingleTitleWrap.style.display = 'none';
+      if (this.btnImportSubmit) this.btnImportSubmit.disabled = true;
+      this.renderImportPreviewEmpty();
+      return;
+    }
+
+    try {
+      const parsed = parseImportedRoadmap(raw);
+      this._parsedImport = parsed;
+      const items = parsed.items || [];
+
+      if (this.btnImportSubmit) this.btnImportSubmit.disabled = items.length === 0;
+
+      if (items.length === 1) {
+        if (this.importSingleTitleWrap) this.importSingleTitleWrap.style.display = 'flex';
+        if (this.importTitleInput) this.importTitleInput.value = items[0].title || 'Lộ trình đã nạp';
+      } else {
+        if (this.importSingleTitleWrap) this.importSingleTitleWrap.style.display = 'none';
+      }
+
+      if (this.importPreviewBox) {
+        this.importPreviewBox.className = 'import-preview-card';
+        this.importPreviewBox.innerHTML = '';
+
+        const headerDiv = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = items.length === 1
+          ? `✓ Sẵn sàng nạp: "${items[0].title}"`
+          : `✓ Sẵn sàng nạp ${items.length} lộ trình`;
+        headerDiv.appendChild(strong);
+        this.importPreviewBox.appendChild(headerDiv);
+
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'import-preview-meta';
+        if (items.length === 1) {
+          const it = items[0];
+          const kindTxt = it.kind === 'timeline' ? 'Dạng 2: Timeline' : 'Dạng 1: Sơ đồ khối';
+          const countTxt = it.kind === 'timeline'
+            ? `${(it.data.milestones || []).length} cột mốc`
+            : `${(it.data.nodes || []).length} khung, ${(it.data.edges || []).length} đường nối`;
+          const noteTxt = (it.data.note || '').trim() ? 'Có ghi chú tổng' : 'Không có ghi chú tổng';
+
+          [kindTxt, countTxt, noteTxt].forEach(txt => {
+            const sp = document.createElement('span');
+            sp.textContent = txt;
+            metaDiv.appendChild(sp);
+          });
+        } else {
+          const names = items.slice(0, 3).map(it => it.title).join(', ');
+          const extra = items.length > 3 ? ` và ${items.length - 3} lộ trình khác` : '';
+          metaDiv.textContent = `Bao gồm: ${names}${extra}`;
+        }
+        this.importPreviewBox.appendChild(metaDiv);
+      }
+    } catch (err) {
+      this._parsedImport = null;
+      if (this.importSingleTitleWrap) this.importSingleTitleWrap.style.display = 'none';
+      if (this.btnImportSubmit) this.btnImportSubmit.disabled = true;
+      if (this.importPreviewBox) {
+        this.importPreviewBox.className = 'import-preview-card is-error';
+        this.importPreviewBox.textContent = `✕ ${err.message}`;
+      }
+    }
+  }
+
+  async submitImportModal() {
+    if (!this._parsedImport || !this._parsedImport.items?.length) return;
+    const isVisible = this.importVisibleCheck?.checked ? 1 : 0;
+    const items = this._parsedImport.items;
+
+    try {
+      await this.flushPendingSave();
+      let lastCreatedId = null;
+      let lastCreatedTitle = '';
+      const createdIds = [];
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const title = items.length === 1
+          ? ((this.importTitleInput?.value || '').trim() || item.title || 'Lộ trình đã nạp')
+          : (item.title || `Lộ trình ${i + 1}`);
+        lastCreatedTitle = title;
+        const created = await Bridge.invoke('create_roadmap', {
+          title,
+          kind: item.kind,
+          is_visible: isVisible,
+          data_json: JSON.stringify(item.data)
+        });
+        if (created?.id) {
+          lastCreatedId = created.id;
+          createdIds.push(created.id);
+        }
+      }
+
+      this.closeImportModal();
+      await this.loadRoadmaps(lastCreatedId);
+      createdIds.forEach((cid) => this.scheduleDriveSync(cid));
+      this.showToast(
+        items.length === 1
+          ? `Đã nạp thành công lộ trình "${lastCreatedTitle}"`
+          : `Đã nạp thành công ${items.length} lộ trình`
+      );
+    } catch (err) {
+      console.error('Failed to import roadmap:', err);
+      this.showToast('Lỗi khi nạp lộ trình: ' + err.message, 'error');
+    }
+  }
+
+  /* ----------------------------------------------------------------------
+   * GOOGLE DRIVE FOR DESKTOP SYNC
+   * ---------------------------------------------------------------------- */
+  loadDriveConfig() {
+    const defaults = {
+      enabled: false,
+      directory: '',
+      autoSync: true,
+      timelineFormat: 'drawio_txt',
+      includePng: false,
+      deleteOnRemove: false,
+      lastSyncAt: null
+    };
+    try {
+      const raw = localStorage.getItem(GDRIVE_CONFIG_STORAGE_KEY);
+      if (!raw) return defaults;
+      const parsed = JSON.parse(raw);
+      return {
+        ...defaults,
+        ...parsed,
+        enabled: Boolean(parsed.enabled && parsed.directory),
+        directory: typeof parsed.directory === 'string' ? parsed.directory : ''
+      };
+    } catch {
+      return defaults;
+    }
+  }
+
+  saveDriveConfig() {
+    try {
+      localStorage.setItem(GDRIVE_CONFIG_STORAGE_KEY, JSON.stringify(this._gdriveConfig));
+    } catch (err) {
+      console.warn('Failed to persist Google Drive config:', err);
+    }
+  }
+
+  loadDriveManifest() {
+    try {
+      const raw = localStorage.getItem(GDRIVE_MANIFEST_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  saveDriveManifest() {
+    try {
+      localStorage.setItem(GDRIVE_MANIFEST_STORAGE_KEY, JSON.stringify(this._gdriveManifest));
+    } catch (err) {
+      console.warn('Failed to persist Google Drive manifest:', err);
+    }
+  }
+
+  async verifyDriveDirectoryOnStartup() {
+    this.refreshDriveStatusUi();
+    if (!this._gdriveConfig.enabled || !this._gdriveConfig.directory) return;
+    try {
+      const exists = await Bridge.checkDirectoryExists(this._gdriveConfig.directory);
+      if (!exists) {
+        this._driveSyncState = 'error';
+        this._driveSyncMessage = 'Không tìm thấy thư mục Drive. Hãy kiểm tra Google Drive for Desktop đã bật chưa.';
+        this.refreshDriveStatusUi();
+      }
+    } catch {
+      // Ignore startup check failures
+    }
+  }
+
+  refreshDriveStatusUi() {
+    const cfg = this._gdriveConfig;
+    const isConnected = Boolean(cfg.enabled && cfg.directory);
+
+    if (this.btnGdrive && this.gdriveSidebarDot && this.gdriveSidebarLabel) {
+      this.btnGdrive.classList.remove('is-connected', 'is-warning');
+      this.gdriveSidebarDot.className = 'gdrive-status-dot';
+
+      let labelText = 'Drive chưa kết nối';
+      let dotState = '';
+      if (!isConnected) {
+        labelText = 'Drive chưa kết nối';
+      } else if (this._driveSyncState === 'syncing') {
+        this.btnGdrive.classList.add('is-connected');
+        this.gdriveSidebarDot.classList.add('syncing');
+        labelText = 'Drive · Đang đồng bộ...';
+        dotState = 'syncing';
+      } else if (this._driveSyncState === 'error') {
+        this.btnGdrive.classList.add('is-warning');
+        this.gdriveSidebarDot.classList.add('error');
+        labelText = 'Drive · Chưa sẵn sàng';
+        dotState = 'error';
+      } else {
+        this.btnGdrive.classList.add('is-connected');
+        this.gdriveSidebarDot.classList.add('connected');
+        labelText = cfg.autoSync ? 'Drive · Tự đồng bộ' : 'Drive · Đã kết nối';
+        dotState = 'connected';
+      }
+
+      this.gdriveSidebarLabel.textContent = labelText;
+      this.btnGdrive.title = labelText;
+      if (this.gdriveFooterStatus) this.gdriveFooterStatus.textContent = labelText;
+      if (this.gdriveFooterDot) {
+        this.gdriveFooterDot.className = `gdrive-footer-dot ${dotState}`.trim();
+      }
+    }
+
+    if (this.gdriveDirDisplay) {
+      if (isConnected) {
+        this.gdriveDirDisplay.textContent = cfg.directory;
+        this.gdriveDirDisplay.classList.remove('is-empty');
+      } else {
+        this.gdriveDirDisplay.textContent = 'Chưa chọn thư mục đồng bộ';
+        this.gdriveDirDisplay.classList.add('is-empty');
+      }
+    }
+
+    if (this.btnGdriveOpenDir) this.btnGdriveOpenDir.disabled = !isConnected;
+    if (this.btnGdriveSyncNow) this.btnGdriveSyncNow.disabled = !isConnected || this.roadmaps.length === 0;
+    if (this.btnGdriveDisconnect) this.btnGdriveDisconnect.style.display = isConnected ? 'inline-flex' : 'none';
+
+    if (this.gdriveAutoSyncCheck) this.gdriveAutoSyncCheck.checked = Boolean(cfg.autoSync);
+    if (this.gdriveTimelineFormatSelect) this.gdriveTimelineFormatSelect.value = cfg.timelineFormat || 'drawio_txt';
+    if (this.gdriveIncludePngCheck) this.gdriveIncludePngCheck.checked = Boolean(cfg.includePng);
+    if (this.gdriveDeleteOnRemoveCheck) this.gdriveDeleteOnRemoveCheck.checked = Boolean(cfg.deleteOnRemove);
+
+    if (this.gdriveSyncStatusBox) {
+      this.gdriveSyncStatusBox.className = 'gdrive-sync-status-box';
+      if (!isConnected) {
+        this.gdriveSyncStatusBox.textContent = 'Trạng thái: Chưa kết nối thư mục Google Drive.';
+      } else if (this._driveSyncState === 'error') {
+        this.gdriveSyncStatusBox.classList.add('is-error');
+        this.gdriveSyncStatusBox.textContent = this._driveSyncMessage || 'Lỗi đồng bộ Google Drive.';
+      } else if (this._driveSyncState === 'syncing') {
+        this.gdriveSyncStatusBox.textContent = 'Đang đồng bộ tệp vào thư mục Google Drive...';
+      } else {
+        this.gdriveSyncStatusBox.classList.add('is-ok');
+        if (this._driveSyncMessage) {
+          this.gdriveSyncStatusBox.textContent = this._driveSyncMessage;
+        } else if (cfg.lastSyncAt) {
+          const dt = new Date(cfg.lastSyncAt);
+          const hh = String(dt.getHours()).padStart(2, '0');
+          const mm = String(dt.getMinutes()).padStart(2, '0');
+          const dd = String(dt.getDate()).padStart(2, '0');
+          const mo = String(dt.getMonth() + 1).padStart(2, '0');
+          this.gdriveSyncStatusBox.textContent = `Đã kết nối • Đồng bộ gần nhất lúc ${hh}:${mm} (${dd}/${mo}).`;
+        } else {
+          this.gdriveSyncStatusBox.textContent = 'Đã kết nối thư mục Google Drive. Bấm "Đồng bộ tất cả ngay" để xuất lần đầu.';
+        }
+      }
+    }
+  }
+
+  openGdriveModal() {
+    if (!this.gdriveModal) return;
+    this.refreshDriveStatusUi();
+    this.gdriveModal.classList.add('open');
+    this.gdriveModal.setAttribute('aria-hidden', 'false');
+  }
+
+  closeGdriveModal() {
+    if (!this.gdriveModal) return;
+    this.gdriveModal.classList.remove('open');
+    this.gdriveModal.setAttribute('aria-hidden', 'true');
+  }
+
+  async pickGdriveDirectory() {
+    try {
+      let defaultPath = this._gdriveConfig.directory || '';
+      if (!defaultPath) {
+        defaultPath = (await Bridge.detectGoogleDriveDirectory()) || '';
+      }
+      const picked = await Bridge.pickExportDirectory(defaultPath);
+      if (!picked) return;
+
+      this._gdriveConfig.directory = picked;
+      this._gdriveConfig.enabled = true;
+      this._driveSyncState = 'idle';
+      this._driveSyncMessage = '';
+      this.saveDriveConfig();
+      this.refreshDriveStatusUi();
+
+      if (this.roadmaps.length > 0) {
+        await this.syncAllRoadmapsToDrive({ silent: false });
+      } else {
+        this.showToast('Đã kết nối thư mục Google Drive!');
+      }
+    } catch (err) {
+      console.error('Failed to pick Google Drive directory:', err);
+      this.showToast('Không thể chọn thư mục Google Drive: ' + err.message, 'error');
+    }
+  }
+
+  async openGdriveDirectory() {
+    if (!this._gdriveConfig.directory) return;
+    try {
+      await Bridge.openExportDirectory(this._gdriveConfig.directory);
+    } catch (err) {
+      console.error('Failed to open Drive folder:', err);
+      this.showToast('Không thể mở thư mục Google Drive.', 'error');
+    }
+  }
+
+  disconnectGdrive() {
+    if (this._driveSyncTimer) {
+      clearTimeout(this._driveSyncTimer);
+      this._driveSyncTimer = null;
+    }
+    this._pendingDriveSyncIds.clear();
+    this._gdriveConfig.enabled = false;
+    this._gdriveConfig.directory = '';
+    this._gdriveConfig.lastSyncAt = null;
+    this._driveSyncState = 'idle';
+    this._driveSyncMessage = '';
+    this.saveDriveConfig();
+    this.refreshDriveStatusUi();
+    this.showToast('Đã ngắt kết nối thư mục Google Drive.');
+  }
+
+  getDriveFolderName(rm) {
+    const base = sanitizeFolderName(rm?.title || 'Lộ trình');
+    const lowerBase = base.toLowerCase();
+    const sameBaseCount = this.roadmaps.filter(
+      (item) => sanitizeFolderName(item?.title || 'Lộ trình').toLowerCase() === lowerBase
+    ).length;
+    if (sameBaseCount > 1 && rm?.id) {
+      const suffix = sanitizeFilename(String(rm.id).slice(-6)) || '1';
+      return `${base} (${suffix})`;
+    }
+    return base;
+  }
+
+  getDriveManifestEntry(roadmapId) {
+    const raw = this._gdriveManifest?.[roadmapId];
+    if (!raw) return { folder: null, files: [] };
+    if (Array.isArray(raw)) {
+      return { folder: null, files: raw };
+    }
+    return {
+      folder: typeof raw.folder === 'string' && raw.folder.trim() ? raw.folder : null,
+      files: Array.isArray(raw.files) ? raw.files : []
+    };
+  }
+
+  getDriveBaseFilename(rm) {
+    const base = sanitizeFilename(rm?.title || 'lo-trinh');
+    const sameBaseCount = this.roadmaps.filter((item) => sanitizeFilename(item?.title || 'lo-trinh') === base).length;
+    if (sameBaseCount > 1 && rm?.id) {
+      const suffix = sanitizeFilename(String(rm.id).slice(-6)) || '1';
+      return `${base}-${suffix}`;
+    }
+    return base;
+  }
+
+  buildDriveTargetFiles(rm, dataObj) {
+    const base = this.getDriveBaseFilename(rm);
+    const kind = rm?.kind === 'timeline' ? 'timeline' : 'flowchart';
+    const files = [];
+
+    if (kind === 'flowchart') {
+      files.push({
+        filename: `${base}.drawio`,
+        binary: false,
+        content: exportRoadmapToDrawio(rm, dataObj)
+      });
+    } else {
+      const fmt = this._gdriveConfig.timelineFormat || 'drawio_txt';
+      if (fmt === 'drawio' || fmt === 'drawio_txt') {
+        files.push({
+          filename: `${base}.drawio`,
+          binary: false,
+          content: exportRoadmapToDrawio(rm, dataObj)
+        });
+      }
+      if (fmt === 'txt' || fmt === 'drawio_txt') {
+        files.push({
+          filename: `${base}.txt`,
+          binary: false,
+          content: exportRoadmapToPlainText(rm, dataObj)
+        });
+      }
+      if (fmt === 'md') {
+        files.push({
+          filename: `${base}.md`,
+          binary: false,
+          content: exportRoadmapToMarkdown(rm, dataObj)
+        });
+      }
+    }
+
+    if (this._gdriveConfig.includePng) {
+      const theme = document.documentElement.getAttribute('data-theme') || 'light';
+      files.push({
+        filename: `${base}.png`,
+        binary: true,
+        content: renderRoadmapToPngDataUrl(rm, dataObj, theme)
+      });
+    }
+
+    return files;
+  }
+
+  async syncSingleRoadmapToDrive(rm) {
+    const cfg = this._gdriveConfig;
+    if (!cfg.enabled || !cfg.directory || !rm) return false;
+
+    const dirExists = await Bridge.checkDirectoryExists(cfg.directory);
+    if (!dirExists) {
+      throw new Error('Không tìm thấy thư mục Google Drive. Hãy kiểm tra ổ Drive trên máy.');
+    }
+
+    const folderName = this.getDriveFolderName(rm);
+    const subDir = await Bridge.ensureExportSubdirectory(cfg.directory, folderName);
+
+    const dataObj = parseRoadmapData(rm.kind, rm.data_json);
+    const targetFiles = this.buildDriveTargetFiles(rm, dataObj);
+
+    for (const file of targetFiles) {
+      if (file.binary) {
+        await Bridge.saveExportedBinaryFile(subDir, file.filename, file.content);
+      } else {
+        await Bridge.saveExportedFileStrict(subDir, file.filename, file.content);
+      }
+    }
+
+    const newNames = new Set(targetFiles.map((f) => f.filename));
+    const prev = this.getDriveManifestEntry(rm.id);
+
+    if (prev.folder === folderName) {
+      // Same folder: remove only stale files inside this roadmap's folder
+      for (const oldName of prev.files) {
+        if (!newNames.has(oldName)) {
+          try {
+            await Bridge.deleteExportedFile(subDir, oldName);
+          } catch (delErr) {
+            console.warn(`Could not remove stale Drive file "${oldName}":`, delErr);
+          }
+        }
+      }
+    } else if (prev.files.length > 0) {
+      // Migrating from flat root or renamed folder: clean up old files & old empty folder
+      let oldTargetDir = cfg.directory;
+      if (prev.folder) {
+        try {
+          oldTargetDir = await Bridge.resolveExistingSubdirectory(cfg.directory, prev.folder);
+        } catch {
+          oldTargetDir = null;
+        }
+      }
+      if (oldTargetDir) {
+        for (const oldName of prev.files) {
+          try {
+            await Bridge.deleteExportedFile(oldTargetDir, oldName);
+          } catch (delErr) {
+            console.warn(`Could not remove old Drive file "${oldName}":`, delErr);
+          }
+        }
+      }
+      if (prev.folder) {
+        try {
+          await Bridge.removeEmptyDirectory(cfg.directory, prev.folder);
+        } catch (dirErr) {
+          console.warn(`Could not remove old empty folder "${prev.folder}":`, dirErr);
+        }
+      }
+    }
+
+    this._gdriveManifest[rm.id] = {
+      folder: folderName,
+      files: Array.from(newNames)
+    };
+    this.saveDriveManifest();
+    return true;
+  }
+
+  scheduleDriveSync(roadmapId) {
+    const cfg = this._gdriveConfig;
+    if (!cfg.enabled || !cfg.directory || !cfg.autoSync || !roadmapId) return;
+
+    this._pendingDriveSyncIds.add(roadmapId);
+    if (this._driveSyncTimer) clearTimeout(this._driveSyncTimer);
+    this._driveSyncTimer = setTimeout(() => {
+      this._driveSyncTimer = null;
+      this.flushPendingDriveSync();
+    }, 700);
+  }
+
+  cancelDriveSyncFor(roadmapId) {
+    this._pendingDriveSyncIds.delete(roadmapId);
+  }
+
+  async flushPendingDriveSync() {
+    if (this._driveSyncTimer) {
+      clearTimeout(this._driveSyncTimer);
+      this._driveSyncTimer = null;
+    }
+    if (this._pendingDriveSyncIds.size === 0) return;
+    const cfg = this._gdriveConfig;
+    if (!cfg.enabled || !cfg.directory) {
+      this._pendingDriveSyncIds.clear();
+      return;
+    }
+
+    const ids = Array.from(this._pendingDriveSyncIds);
+    this._pendingDriveSyncIds.clear();
+
+    this._driveSyncState = 'syncing';
+    this._driveSyncMessage = '';
+    this.refreshDriveStatusUi();
+
+    try {
+      for (const id of ids) {
+        const rm = this.roadmaps.find((r) => r.id === id);
+        if (rm) {
+          await this.syncSingleRoadmapToDrive(rm);
+        }
+      }
+      this._gdriveConfig.lastSyncAt = new Date().toISOString();
+      this.saveDriveConfig();
+      this._driveSyncState = 'idle';
+      this._driveSyncMessage = '';
+      this.refreshDriveStatusUi();
+    } catch (err) {
+      console.error('Google Drive auto-sync failed:', err);
+      this._driveSyncState = 'error';
+      this._driveSyncMessage = err.message || 'Lỗi khi đồng bộ lên Google Drive.';
+      this.refreshDriveStatusUi();
+    }
+  }
+
+  async syncAllRoadmapsToDrive({ silent = false } = {}) {
+    const cfg = this._gdriveConfig;
+    if (!cfg.enabled || !cfg.directory) return;
+
+    await this.flushPendingSave();
+    this._pendingDriveSyncIds.clear();
+    if (this._driveSyncTimer) {
+      clearTimeout(this._driveSyncTimer);
+      this._driveSyncTimer = null;
+    }
+
+    this._driveSyncState = 'syncing';
+    this._driveSyncMessage = '';
+    this.refreshDriveStatusUi();
+
+    try {
+      const dirExists = await Bridge.checkDirectoryExists(cfg.directory);
+      if (!dirExists) {
+        throw new Error('Không tìm thấy thư mục Google Drive. Hãy kiểm tra Google Drive for Desktop.');
+      }
+
+      let totalFiles = 0;
+      for (const rm of this.roadmaps) {
+        const dataObj = parseRoadmapData(rm.kind, rm.data_json);
+        totalFiles += this.buildDriveTargetFiles(rm, dataObj).length;
+        await this.syncSingleRoadmapToDrive(rm);
+      }
+
+      this._gdriveConfig.lastSyncAt = new Date().toISOString();
+      this.saveDriveConfig();
+      this._driveSyncState = 'idle';
+      this._driveSyncMessage = `Đã đồng bộ ${this.roadmaps.length} lộ trình (${totalFiles} tệp) vào Google Drive.`;
+      this.refreshDriveStatusUi();
+
+      if (!silent) {
+        this.showToast(`Đã đồng bộ ${this.roadmaps.length} lộ trình lên Google Drive!`);
+      }
+    } catch (err) {
+      console.error('Sync all roadmaps to Drive failed:', err);
+      this._driveSyncState = 'error';
+      this._driveSyncMessage = err.message || 'Không thể đồng bộ lên Google Drive.';
+      this.refreshDriveStatusUi();
+      if (!silent) {
+        this.showToast(this._driveSyncMessage, 'error');
+      }
+    }
+  }
+
+  async handleRoadmapDeletedDriveSync(rm) {
+    if (!rm) return;
+    const prev = this.getDriveManifestEntry(rm.id);
+    const cfg = this._gdriveConfig;
+
+    if (cfg.enabled && cfg.directory && cfg.deleteOnRemove && prev.files.length > 0) {
+      try {
+        const dirExists = await Bridge.checkDirectoryExists(cfg.directory);
+        if (dirExists) {
+          const targetDir = prev.folder
+            ? await Bridge.resolveExistingSubdirectory(cfg.directory, prev.folder)
+            : cfg.directory;
+          if (targetDir) {
+            for (const fname of prev.files) {
+              try {
+                await Bridge.deleteExportedFile(targetDir, fname);
+              } catch (err) {
+                console.warn(`Failed to delete Drive file "${fname}":`, err);
+              }
+            }
+          }
+          if (prev.folder) {
+            await Bridge.removeEmptyDirectory(cfg.directory, prev.folder);
+          }
+        }
+      } catch (err) {
+        console.warn('Could not clean up Drive files after roadmap deletion:', err);
+      }
+    }
+
+    delete this._gdriveManifest[rm.id];
+    this.saveDriveManifest();
   }
 
   /* ----------------------------------------------------------------------

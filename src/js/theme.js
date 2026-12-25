@@ -1,16 +1,21 @@
 /**
- * TodoLite - Theme & Aesthetics Manager
+ * TodoLite - Theme, Style, Accent & Mode Manager (Aura Desktop)
  */
 
 import { store } from './state.js';
 import { Bridge } from './bridge.js';
+import { injectIconSprite } from './icons.js';
+import { applyAccentTokens, DEFAULT_ACCENT } from './accent.js';
 
 export class ThemeManager {
   constructor() {
+    injectIconSprite();
+
     this.btnTheme = document.getElementById('btn-toggle-theme');
     this.themeIcon = document.getElementById('theme-icon');
     this.btnStyle = document.getElementById('btn-toggle-style');
-    
+    this.railIndicator = document.getElementById('rail-indicator');
+
     this.init();
   }
 
@@ -19,18 +24,23 @@ export class ThemeManager {
     const stored = localStorage.getItem('todolite_theme');
     let theme = stored;
     if (!theme) {
-      theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches 
-        ? 'dark' 
+      theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
         : 'light';
     }
 
+    // Stored accent preset / custom hex
+    const storedAccent = localStorage.getItem('todolite_accent') || DEFAULT_ACCENT;
+    const storedCustomAccent = localStorage.getItem('todolite_accent_custom') || '';
+
     this.applyTheme(theme);
+    this.applyAccent(storedAccent, storedCustomAccent);
 
     // Detect stored aesthetic style: 'glass' | 'minimal'
     const storedStyle = localStorage.getItem('todolite_style') || 'glass';
     this.applyStyle(storedStyle);
 
-    // Detect stored view mode: 'checklist' | 'note' | 'focus' | 'calculator'
+    // Detect stored view mode: 'checklist' | 'note' | 'focus' | 'calculator' | 'roadmap'
     const storedMode = localStorage.getItem('todolite_view_mode') || 'checklist';
     this.applyMode(storedMode);
 
@@ -39,6 +49,14 @@ export class ThemeManager {
         const current = store.getState().theme;
         const next = current === 'dark' ? 'light' : 'dark';
         this.applyTheme(next);
+        try {
+          const raw = localStorage.getItem('todolite_settings');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            parsed.theme = next;
+            localStorage.setItem('todolite_settings', JSON.stringify(parsed));
+          }
+        } catch (_) {}
       });
     }
 
@@ -48,16 +66,24 @@ export class ThemeManager {
         const currentStyle = store.getState().style || 'glass';
         const nextStyle = currentStyle === 'glass' ? 'minimal' : 'glass';
         this.applyStyle(nextStyle);
+        try {
+          const raw = localStorage.getItem('todolite_settings');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            parsed.style = nextStyle;
+            localStorage.setItem('todolite_settings', JSON.stringify(parsed));
+          }
+        } catch (_) {}
 
         if (window.showToast) {
           window.showToast(nextStyle === 'minimal'
-            ? 'Đã chuyển sang giao diện Minimalist 🌿'
-            : 'Đã chuyển sang giao diện Glassmorphism ✨');
+            ? 'Đã chuyển sang giao diện Tối giản (Minimal)'
+            : 'Đã chuyển sang giao diện Kính mờ (Glass)');
         }
       });
     }
 
-    // Direct 4 Bottom Tab Buttons Navigation
+    // Direct Mode Navigation Buttons on Left Rail
     const bottomBtns = document.querySelectorAll('.bottom-tab-btn');
     if (bottomBtns.length > 0) {
       bottomBtns.forEach(btn => {
@@ -67,10 +93,10 @@ export class ThemeManager {
           if (targetMode) {
             this.applyMode(targetMode);
             const labels = {
-              checklist: 'Đã chuyển sang chế độ Việc cần làm (CheckList) ☑',
-              note: 'Đã chuyển sang chế độ Ghi chú (TakeNote) 📝',
-              focus: 'Đã chuyển sang chế độ Phiên tập trung (Focus Session) ⏱️',
-              calculator: 'Đã chuyển sang chế độ Máy tính bỏ túi (Calculator) 🧮'
+              checklist: 'Đã chuyển sang Việc cần làm',
+              note: 'Đã chuyển sang Ghi chú (TakeNote)',
+              focus: 'Đã chuyển sang Phiên tập trung (Focus)',
+              calculator: 'Đã chuyển sang Máy tính bỏ túi'
             };
             if (window.showToast) {
               window.showToast(labels[targetMode] || 'Đã chuyển chế độ');
@@ -79,6 +105,22 @@ export class ThemeManager {
         });
       });
     }
+
+    window.addEventListener('resize', () => this.updateRailIndicator());
+  }
+
+  updateRailIndicator() {
+    requestAnimationFrame(() => {
+      const ind = this.railIndicator || document.getElementById('rail-indicator');
+      if (!ind) return;
+      const activeBtn = document.querySelector('.rail-nav-group .rail-btn.active');
+      if (!activeBtn) {
+        ind.style.opacity = '0';
+        return;
+      }
+      ind.style.opacity = '1';
+      ind.style.transform = `translateY(${activeBtn.offsetTop}px)`;
+    });
   }
 
   applyMode(mode) {
@@ -97,25 +139,48 @@ export class ThemeManager {
       }
     }
 
-    // Update Titlebar Roadmap button active state
+    // Update Roadmap button active state on Left Rail
     const btnRoadmap = document.getElementById('btn-open-roadmap');
     if (btnRoadmap) {
-      btnRoadmap.classList.toggle('active', mode === 'roadmap');
+      const isRm = mode === 'roadmap';
+      btnRoadmap.classList.toggle('active', isRm);
+      btnRoadmap.setAttribute('aria-selected', isRm ? 'true' : 'false');
     }
 
-    // Update Bottom Tab Buttons active state
+    // Update Mode Buttons active state
     document.querySelectorAll('.bottom-tab-btn').forEach(btn => {
       const isActive = btn.dataset.mode === mode;
       btn.classList.toggle('active', isActive);
       btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
     });
 
+    this.updateRailIndicator();
     localStorage.setItem('todolite_view_mode', mode);
     store.setState({ viewMode: mode });
   }
 
+  applyAccent(accentKey = DEFAULT_ACCENT, customHex = '') {
+    const theme = store.getState().theme || document.documentElement.getAttribute('data-theme') || 'dark';
+    const result = applyAccentTokens(accentKey, customHex, theme);
+
+    localStorage.setItem('todolite_accent', result.accentKey);
+    if (customHex) {
+      localStorage.setItem('todolite_accent_custom', customHex);
+    }
+    store.setState({ accent: result.accentKey, customAccent: customHex || result.hex });
+
+    Bridge.invoke('sync_theme_to_windows', {
+      theme,
+      style: store.getState().style || 'glass'
+    }).catch(() => {});
+
+    return result;
+  }
+
   applyStyle(style) {
     document.documentElement.setAttribute('data-style', style);
+    const appWindow = document.getElementById('app-window');
+    if (appWindow) appWindow.removeAttribute('data-no-blur');
     localStorage.setItem('todolite_style', style);
     store.setState({ style });
     Bridge.invoke('sync_theme_to_windows', {
@@ -125,14 +190,14 @@ export class ThemeManager {
 
     if (this.btnStyle) {
       if (style === 'minimal') {
-        this.btnStyle.textContent = 'Minimal';
-        this.btnStyle.setAttribute('title', 'Đang: Minimalist (Nhấp đổi Glassmorphism)');
-        this.btnStyle.setAttribute('data-tooltip', 'Đang: Minimalist (Nhấp đổi Glassmorphism)');
+        this.btnStyle.textContent = 'MIN';
+        this.btnStyle.setAttribute('title', 'Đang: Tối giản (Nhấp đổi Kính mờ)');
+        this.btnStyle.setAttribute('data-tip', 'Minimal · Đổi Glass');
         this.btnStyle.classList.add('is-minimal');
       } else {
-        this.btnStyle.textContent = 'Glass';
-        this.btnStyle.setAttribute('title', 'Đang: Glassmorphism (Nhấp đổi Minimalist)');
-        this.btnStyle.setAttribute('data-tooltip', 'Đang: Glassmorphism (Nhấp đổi Minimalist)');
+        this.btnStyle.textContent = 'GLS';
+        this.btnStyle.setAttribute('title', 'Đang: Kính mờ (Nhấp đổi Tối giản)');
+        this.btnStyle.setAttribute('data-tip', 'Glass · Đổi Minimal');
         this.btnStyle.classList.remove('is-minimal');
       }
     }
@@ -142,33 +207,38 @@ export class ThemeManager {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('todolite_theme', theme);
     store.setState({ theme });
+
+    // Re-calibrate accent preset hex for Light vs Dark mode
+    const accentKey = localStorage.getItem('todolite_accent') || store.getState().accent || DEFAULT_ACCENT;
+    const customHex = localStorage.getItem('todolite_accent_custom') || store.getState().customAccent || '';
+    applyAccentTokens(accentKey, customHex, theme);
+
     Bridge.invoke('sync_theme_to_windows', {
       theme,
       style: store.getState().style || 'glass'
     }).catch(() => {});
 
     if (this.themeIcon) {
-      if (theme === 'dark') {
-        // Show Sun icon (to switch to light)
-        this.themeIcon.innerHTML = `
-          <circle cx="12" cy="12" r="5"></circle>
-          <line x1="12" y1="1" x2="12" y2="3"></line>
-          <line x1="12" y1="21" x2="12" y2="23"></line>
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-          <line x1="1" y1="12" x2="3" y2="12"></line>
-          <line x1="21" y1="12" x2="23" y2="12"></line>
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-        `;
-        this.btnTheme.setAttribute('data-tooltip', 'Chuyển giao diện Sáng');
+      const useEl = this.themeIcon.querySelector('use');
+      const targetHref = theme === 'dark' ? '#tl-sun' : '#tl-moon';
+      if (useEl) {
+        useEl.setAttribute('href', targetHref);
       } else {
-        // Show Moon icon (to switch to dark)
-        this.themeIcon.innerHTML = `
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        `;
-        this.btnTheme.setAttribute('data-tooltip', 'Chuyển giao diện Tối');
+        this.themeIcon.innerHTML = `<use href="${targetHref}"></use>`;
       }
+      this.themeIcon.classList.add('spin');
+      setTimeout(() => this.themeIcon?.classList.remove('spin'), 260);
+    }
+
+    if (this.btnTheme) {
+      this.btnTheme.setAttribute(
+        'data-tip',
+        theme === 'dark' ? 'Chuyển sang Sáng' : 'Chuyển sang Tối'
+      );
+      this.btnTheme.setAttribute(
+        'title',
+        theme === 'dark' ? 'Chuyển giao diện Sáng' : 'Chuyển giao diện Tối'
+      );
     }
   }
 }

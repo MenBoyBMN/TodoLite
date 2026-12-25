@@ -1,22 +1,25 @@
 /* ==========================================================================
-   Micro-animations & Transitions - TodoLite
+   Aura Desktop - Spring Micro-Animations & Choreography
+   GPU-composited transform, opacity, and light blur transitions only.
    ========================================================================== */
 
-@keyframes fadeInScale {
+@keyframes auraPaneIn {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(4px);
+    transform: translateY(7px) scale(0.988);
+    filter: blur(2.5px);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translateY(0) scale(1);
+    filter: blur(0);
   }
 }
 
-@keyframes slideInDown {
+@keyframes rowCascade {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -24,28 +27,55 @@
   }
 }
 
-@keyframes checkBounce {
-  0% { transform: scale(0.6); }
-  50% { transform: scale(1.2); }
+@keyframes iconPop {
+  0% { transform: scale(0.82); }
+  58% { transform: scale(1.14); }
   100% { transform: scale(1); }
 }
 
-@keyframes pulseGlow {
-  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-  70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+@keyframes sparkPop {
+  0% { transform: scale(0.75); opacity: 0.85; }
+  100% { transform: scale(1.75); opacity: 0; }
 }
 
-.todo-item {
-  animation: fadeInScale 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+@keyframes burstDot {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
 }
 
-.todo-checkbox:checked + .todo-checkbox-icon {
-  animation: checkBounce 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+@keyframes focusBreathe {
+  0%, 100% { transform: scale(0.92); opacity: 0.50; }
+  50% { transform: scale(1.12); opacity: 0.95; }
 }
 
-.btn-pin.active {
-  animation: pulseGlow 1.5s infinite;
+@keyframes checkBounce {
+  0% { transform: scale(0.65); }
+  55% { transform: scale(1.18); }
+  100% { transform: scale(1); }
 }
 
+@keyframes toastShake {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  20%, 60% { transform: translateX(calc(-50% - 5px)) translateY(0); }
+  40%, 80% { transform: translateX(calc(-50% + 5px)) translateY(0); }
+}
 
+@keyframes subtleShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+@keyframes charShake {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.12); }
+  70% { transform: scale(0.96); }
+}
+
+.shake {
+  animation: subtleShake 0.34s ease;
+}
+
+.app-toast.shake {
+  animation: toastShake 0.38s ease;
+}

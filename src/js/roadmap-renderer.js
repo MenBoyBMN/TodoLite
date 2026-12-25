@@ -5,13 +5,13 @@
  */
 
 export const ROADMAP_COLORS = [
-  '#f59e0b', // Amber
-  '#3b82f6', // Blue
-  '#10b981', // Emerald
-  '#8b5cf6', // Violet
-  '#ef4444', // Red
-  '#06b6d4', // Cyan
-  '#ec4899'  // Pink
+  '#E5953B', // Calibrated Amber
+  '#4F8BFF', // Sapphire
+  '#2FB88A', // Emerald
+  '#8B7CF6', // Iris
+  '#E66470', // Coral Rose
+  '#38BDF8', // Sky
+  '#EC6D98'  // Soft Pink
 ];
 
 export const ROADMAP_STATUS_META = {
@@ -20,12 +20,22 @@ export const ROADMAP_STATUS_META = {
   done: { label: 'Đã xong', icon: '●' }
 };
 
+function createNoteBadgeEl() {
+  const span = document.createElement('span');
+  span.className = 'rm-has-desc-badge';
+  span.title = 'Có mô tả chi tiết';
+  span.setAttribute('aria-label', 'Có mô tả chi tiết');
+  span.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2.4"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4.2"/></svg>`;
+  return span;
+}
+
 const NODE_DEFAULT_W = 168;
 const NODE_DEFAULT_H = 68;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export function createDefaultFlowchartData() {
   return {
+    note: '',
     nodes: [
       {
         id: 'n-1',
@@ -33,7 +43,7 @@ export function createDefaultFlowchartData() {
         description: 'Xác định mục tiêu và các đầu việc chính.',
         x: 60,
         y: 120,
-        color: '#f59e0b',
+        color: '#E5953B',
         status: 'done'
       },
       {
@@ -42,7 +52,7 @@ export function createDefaultFlowchartData() {
         description: 'Thực hiện từng phần theo kế hoạch.',
         x: 300,
         y: 120,
-        color: '#3b82f6',
+        color: '#4F8BFF',
         status: 'doing'
       }
     ],
@@ -61,6 +71,7 @@ export function createDefaultFlowchartData() {
 export function createDefaultTimelineData() {
   const year = new Date().getFullYear();
   return {
+    note: '',
     startDate: `${year}-01-01`,
     endDate: `${year + 1}-01-01`,
     milestones: [
@@ -69,7 +80,7 @@ export function createDefaultTimelineData() {
         date: `${year}-02-01`,
         title: 'Khởi động',
         description: 'Chốt phạm vi và mục tiêu.',
-        color: '#f59e0b',
+        color: '#E5953B',
         status: 'done'
       },
       {
@@ -77,7 +88,7 @@ export function createDefaultTimelineData() {
         date: `${year}-06-15`,
         title: 'Cột mốc giữa kỳ',
         description: 'Đánh giá tiến độ và hiệu chỉnh.',
-        color: '#3b82f6',
+        color: '#4F8BFF',
         status: 'doing'
       },
       {
@@ -85,7 +96,7 @@ export function createDefaultTimelineData() {
         date: `${year}-11-01`,
         title: 'Hoàn thiện',
         description: 'Kiểm tra và bàn giao kết quả.',
-        color: '#10b981',
+        color: '#2FB88A',
         status: 'todo'
       }
     ]
@@ -103,6 +114,8 @@ export function parseRoadmapData(kind, dataJson) {
   } else if (dataJson && typeof dataJson === 'object') {
     parsed = dataJson;
   }
+
+  const note = parsed && typeof parsed.note === 'string' ? parsed.note : '';
 
   if (kind === 'timeline') {
     const fallback = createDefaultTimelineData();
@@ -122,7 +135,7 @@ export function parseRoadmapData(kind, dataJson) {
           status: ROADMAP_STATUS_META[m.status] ? m.status : 'todo'
         }))
       : [];
-    return { startDate, endDate, milestones };
+    return { note, startDate, endDate, milestones };
   }
 
   const nodes = parsed && Array.isArray(parsed.nodes)
@@ -148,7 +161,7 @@ export function parseRoadmapData(kind, dataJson) {
           label: typeof e.label === 'string' ? e.label : ''
         }))
     : [];
-  return { nodes, edges };
+  return { note, nodes, edges };
 }
 
 export function computeRoadmapProgress(kind, data) {
@@ -218,6 +231,10 @@ export class RoadmapRenderer {
     this.onNodeMoved = options.onNodeMoved || null;
     this.onConnectNodes = options.onConnectNodes || null;
     this.onZoomChange = options.onZoomChange || null;
+    this.onCycleNodeStatus = options.onCycleNodeStatus || null;
+    this.onCycleMilestoneStatus = options.onCycleMilestoneStatus || null;
+    this.onDoubleClickNode = options.onDoubleClickNode || null;
+    this.onDoubleClickMilestone = options.onDoubleClickMilestone || null;
 
     this.kind = 'flowchart';
     this.data = { nodes: [], edges: [] };
@@ -452,11 +469,7 @@ export class RoadmapRenderer {
       let descIcon = metaRow.querySelector('.rm-has-desc-badge');
       const hasDesc = Boolean(node.description && node.description.trim());
       if (hasDesc && !descIcon) {
-        descIcon = document.createElement('span');
-        descIcon.className = 'rm-has-desc-badge';
-        descIcon.title = 'Có mô tả chi tiết';
-        descIcon.textContent = '📝';
-        metaRow.appendChild(descIcon);
+        metaRow.appendChild(createNoteBadgeEl());
       } else if (!hasDesc && descIcon) {
         descIcon.remove();
       }
@@ -503,11 +516,7 @@ export class RoadmapRenderer {
       let descBadge = dateRow.querySelector('.rm-has-desc-badge');
       const hasDesc = Boolean(milestone.description && milestone.description.trim());
       if (hasDesc && !descBadge) {
-        descBadge = document.createElement('span');
-        descBadge.className = 'rm-has-desc-badge';
-        descBadge.textContent = '📝';
-        descBadge.title = 'Có mô tả chi tiết';
-        dateRow.appendChild(descBadge);
+        dateRow.appendChild(createNoteBadgeEl());
       } else if (!hasDesc && descBadge) {
         descBadge.remove();
       }
@@ -602,34 +611,47 @@ export class RoadmapRenderer {
     card.style.top = `${node.y}px`;
     card.style.setProperty('--rm-node-color', node.color || ROADMAP_COLORS[0]);
 
-    const colorBar = document.createElement('div');
-    colorBar.className = 'rm-node-accent';
-    card.appendChild(colorBar);
-
     const body = document.createElement('div');
     body.className = 'rm-node-body';
+
+    const headerRow = document.createElement('div');
+    headerRow.className = 'rm-node-header';
+
+    const colorDot = document.createElement('span');
+    colorDot.className = 'rm-node-dot';
+    headerRow.appendChild(colorDot);
 
     const titleEl = document.createElement('div');
     titleEl.className = 'rm-node-title';
     titleEl.textContent = node.title || 'Khung mới';
-    body.appendChild(titleEl);
+    headerRow.appendChild(titleEl);
+
+    body.appendChild(headerRow);
 
     const metaRow = document.createElement('div');
     metaRow.className = 'rm-node-meta';
 
     const statusKey = ROADMAP_STATUS_META[node.status] ? node.status : 'todo';
     const statusInfo = ROADMAP_STATUS_META[statusKey];
-    const statusBadge = document.createElement('span');
+    const statusBadge = document.createElement(this.interactive ? 'button' : 'span');
+    if (this.interactive) {
+      statusBadge.type = 'button';
+      statusBadge.title = 'Nhấp để đổi nhanh trạng thái';
+      statusBadge.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+      });
+      statusBadge.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const curNode = this.nodesById.get(node.id) || node;
+        if (this.onCycleNodeStatus) this.onCycleNodeStatus(curNode);
+      });
+    }
     statusBadge.className = `rm-status-pill status-${statusKey}`;
     statusBadge.textContent = `${statusInfo.icon} ${statusInfo.label}`;
     metaRow.appendChild(statusBadge);
 
     if (node.description && node.description.trim()) {
-      const descIcon = document.createElement('span');
-      descIcon.className = 'rm-has-desc-badge';
-      descIcon.title = 'Có mô tả chi tiết';
-      descIcon.textContent = '📝';
-      metaRow.appendChild(descIcon);
+      metaRow.appendChild(createNoteBadgeEl());
     }
 
     body.appendChild(metaRow);
@@ -648,11 +670,18 @@ export class RoadmapRenderer {
         this._startConnectDrag(node.id, e);
       });
       card.appendChild(handle);
+
+      card.addEventListener('dblclick', (e) => {
+        if (e.target.closest('.rm-status-pill') || e.target.closest('.rm-node-connect-handle')) return;
+        e.stopPropagation();
+        const curNode = this.nodesById.get(node.id) || node;
+        if (this.onDoubleClickNode) this.onDoubleClickNode(curNode);
+      });
     }
 
     card.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      if (e.target.closest('.rm-node-connect-handle')) return;
+      if (e.target.closest('.rm-node-connect-handle') || e.target.closest('.rm-status-pill')) return;
       e.stopPropagation();
 
       if (this.interactive && this.connectMode) {
@@ -718,7 +747,28 @@ export class RoadmapRenderer {
     const cx = fromNode.x + sz.w / 2;
     const cy = fromNode.y + sz.h / 2;
     const startPt = intersectRectBorder(cx, cy, sz.w, sz.h, tx, ty, 2);
-    this.previewPathEl.setAttribute('d', `M ${startPt.x.toFixed(1)} ${startPt.y.toFixed(1)} L ${tx.toFixed(1)} ${ty.toFixed(1)}`);
+    const dx = tx - cx;
+    const dy = ty - cy;
+    let cp1x, cp1y, cp2x, cp2y;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      const signX = dx >= 0 ? 1 : -1;
+      const curve = Math.max(36, Math.min(130, Math.abs(tx - startPt.x) * 0.48));
+      cp1x = startPt.x + signX * curve;
+      cp1y = startPt.y;
+      cp2x = tx - signX * curve;
+      cp2y = ty;
+    } else {
+      const signY = dy >= 0 ? 1 : -1;
+      const curve = Math.max(32, Math.min(110, Math.abs(ty - startPt.y) * 0.48));
+      cp1x = startPt.x;
+      cp1y = startPt.y + signY * curve;
+      cp2x = tx;
+      cp2y = ty - signY * curve;
+    }
+    this.previewPathEl.setAttribute(
+      'd',
+      `M ${startPt.x.toFixed(1)} ${startPt.y.toFixed(1)} C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`
+    );
   }
 
   _measureNodeSizes() {
@@ -823,7 +873,27 @@ export class RoadmapRenderer {
 
     const p1 = intersectRectBorder(c1x, c1y, fromSz.w, fromSz.h, c2x, c2y, 4);
     const p2 = intersectRectBorder(c2x, c2y, toSz.w, toSz.h, c1x, c1y, edge.arrow !== false ? 8 : 4);
-    const d = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    const dx = c2x - c1x;
+    const dy = c2y - c1y;
+
+    let cp1x, cp1y, cp2x, cp2y;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      const signX = dx >= 0 ? 1 : -1;
+      const curve = Math.max(42, Math.min(140, Math.abs(p2.x - p1.x) * 0.48));
+      cp1x = p1.x + signX * curve;
+      cp1y = p1.y;
+      cp2x = p2.x - signX * curve;
+      cp2y = p2.y;
+    } else {
+      const signY = dy >= 0 ? 1 : -1;
+      const curve = Math.max(36, Math.min(120, Math.abs(p2.y - p1.y) * 0.48));
+      cp1x = p1.x;
+      cp1y = p1.y + signY * curve;
+      cp2x = p2.x;
+      cp2y = p2.y - signY * curve;
+    }
+
+    const d = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
 
     const isSel = this.selectedType === 'edge' && this.selectedId === edge.id;
     refs.group.classList.toggle('is-selected', isSel);
@@ -839,16 +909,17 @@ export class RoadmapRenderer {
 
     const labelText = (edge.label || '').trim();
     if (labelText) {
-      const midX = (p1.x + p2.x) / 2;
-      const midY = (p1.y + p2.y) / 2;
+      // Exact point on cubic Bezier at t = 0.5
+      const midX = 0.125 * p1.x + 0.375 * cp1x + 0.375 * cp2x + 0.125 * p2.x;
+      const midY = 0.125 * p1.y + 0.375 * cp1y + 0.375 * cp2y + 0.125 * p2.y;
       const displayLabel = labelText.length > 18 ? labelText.slice(0, 17) + '…' : labelText;
-      const labelW = Math.max(36, Math.min(150, displayLabel.length * 7 + 16));
+      const labelW = Math.max(40, Math.min(156, displayLabel.length * 6.8 + 18));
 
       if (!refs.labelBg) {
         const rect = document.createElementNS(SVG_NS, 'rect');
         rect.setAttribute('class', 'rm-edge-label-bg');
         rect.setAttribute('height', '22');
-        rect.setAttribute('rx', '6');
+        rect.setAttribute('rx', '11');
 
         const text = document.createElementNS(SVG_NS, 'text');
         text.setAttribute('class', 'rm-edge-label-text');
@@ -890,14 +961,14 @@ export class RoadmapRenderer {
     const marker = document.createElementNS(SVG_NS, 'marker');
     marker.setAttribute('id', id);
     marker.setAttribute('viewBox', '0 0 10 10');
-    marker.setAttribute('refX', '8');
+    marker.setAttribute('refX', '8.5');
     marker.setAttribute('refY', '5');
-    marker.setAttribute('markerWidth', '7');
-    marker.setAttribute('markerHeight', '7');
+    marker.setAttribute('markerWidth', '6.5');
+    marker.setAttribute('markerHeight', '6.5');
     marker.setAttribute('orient', 'auto-start-reverse');
 
     const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', 'M 0 1.2 L 9 5 L 0 8.8 z');
+    path.setAttribute('d', 'M 0.6 1.8 L 8.6 5 L 0.6 8.2 L 2.4 5 z');
     path.setAttribute('class', cls);
     marker.appendChild(path);
     return marker;
@@ -1090,12 +1161,21 @@ export class RoadmapRenderer {
     axis.style.width = `${usableW}px`;
     frag.appendChild(axis);
 
+    const todayMs = getTodayUtcMs();
+    if (todayMs >= startMs) {
+      const progressRatio = Math.max(0, Math.min(1, (todayMs - startMs) / spanMs));
+      const axisProgress = document.createElement('div');
+      axisProgress.className = 'rm-timeline-axis-progress';
+      axisProgress.style.left = `${padX}px`;
+      axisProgress.style.width = `${(progressRatio * usableW).toFixed(1)}px`;
+      frag.appendChild(axisProgress);
+    }
+
     frag.appendChild(this._createAxisEndpoint(padX, formatDateVN(this.data.startDate, true), 'start'));
     frag.appendChild(this._createAxisEndpoint(padX + usableW, formatDateVN(this.data.endDate, true), 'end'));
 
     this._renderTimelineSubTicks(frag, startMs, endMs, padX, usableW);
 
-    const todayMs = getTodayUtcMs();
     if (todayMs >= startMs && todayMs <= endMs) {
       const todayX = padX + ((todayMs - startMs) / spanMs) * usableW;
       const todayLine = document.createElement('div');
@@ -1125,7 +1205,7 @@ export class RoadmapRenderer {
     };
     const evenOrder = ['top-0', 'bottom-0', 'top-1', 'bottom-1', 'top-2', 'bottom-2'];
     const oddOrder = ['bottom-0', 'top-0', 'bottom-1', 'top-1', 'bottom-2', 'top-2'];
-    const minCardGap = 128;
+    const minCardGap = 142;
 
     milestones.forEach((m, index) => {
       const mMs = parseUtcDate(m.date);
@@ -1257,17 +1337,24 @@ export class RoadmapRenderer {
     dateRow.appendChild(dateSpan);
 
     const statusKey = ROADMAP_STATUS_META[milestone.status] ? milestone.status : 'todo';
-    const statusDot = document.createElement('span');
+    const statusDot = document.createElement(this.interactive ? 'button' : 'span');
+    if (this.interactive) {
+      statusDot.type = 'button';
+      statusDot.title = `${ROADMAP_STATUS_META[statusKey].label} · Nhấp để đổi nhanh`;
+      statusDot.setAttribute('aria-label', statusDot.title);
+      statusDot.addEventListener('pointerdown', (e) => e.stopPropagation());
+      statusDot.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.onCycleMilestoneStatus) this.onCycleMilestoneStatus(milestone);
+      });
+    } else {
+      statusDot.title = ROADMAP_STATUS_META[statusKey].label;
+    }
     statusDot.className = `rm-milestone-status-dot status-${statusKey}`;
-    statusDot.title = ROADMAP_STATUS_META[statusKey].label;
     dateRow.appendChild(statusDot);
 
     if (milestone.description && milestone.description.trim()) {
-      const descBadge = document.createElement('span');
-      descBadge.className = 'rm-has-desc-badge';
-      descBadge.textContent = '📝';
-      descBadge.title = 'Có mô tả chi tiết';
-      dateRow.appendChild(descBadge);
+      dateRow.appendChild(createNoteBadgeEl());
     }
 
     card.appendChild(dateRow);
@@ -1299,6 +1386,13 @@ export class RoadmapRenderer {
     dot.addEventListener('click', handleSelect);
     card.addEventListener('pointerdown', (e) => e.stopPropagation());
     card.addEventListener('click', handleSelect);
+    if (this.interactive) {
+      card.addEventListener('dblclick', (e) => {
+        if (e.target.closest('.rm-milestone-status-dot')) return;
+        e.stopPropagation();
+        if (this.onDoubleClickMilestone) this.onDoubleClickMilestone(milestone);
+      });
+    }
 
     return item;
   }

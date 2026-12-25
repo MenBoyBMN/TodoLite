@@ -1,94 +1,156 @@
 /* ==========================================================================
-   Todo Item Styles - TodoLite Glassmorphism Theme
-   Crystal Clear Readability, Elegant Floating Glass Cards
+   Aura Desktop - Decluttered Checklist Rows, Gliding Hover Pill & Burst
+   No neon left bars, no rainbow priority badges — pure desktop calm.
    ========================================================================== */
 
 .todos-container {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   width: 100%;
   position: relative;
+  padding-bottom: 6px;
 }
 
-/* Floating Frosted Glass Todo Card */
-.todo-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--bg-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-color-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  transition: all var(--trans-fast);
-  position: relative;
-  overflow: hidden;
-}
-
-.todo-item:hover {
-  background: var(--bg-card-hover);
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow: var(--shadow-hover);
-  transform: translateY(-1.5px);
-}
-
-[data-theme="light"] .todo-item:hover {
-  border-color: rgba(0, 0, 0, 0.15);
-}
-
-/* Priority Left Glowing Border Accent */
-.todo-item::before {
-  content: '';
+/* Shared Liquid Gliding Hover Highlight Pill */
+.task-hover-pill {
   position: absolute;
   left: 0;
+  right: 0;
   top: 0;
-  bottom: 0;
-  width: 4px;
-  background: var(--priority-none);
-  transition: background var(--trans-fast);
+  height: 44px;
+  border-radius: 11px;
+  background: var(--bg-surface-hover);
+  border: 1px solid var(--border-color-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), height 0.2s ease, opacity 0.16s ease;
 }
 
-.todo-item[data-priority="high"]::before {
-  background: var(--priority-high);
-  box-shadow: 0 0 10px var(--priority-high);
+/* Section Head */
+.task-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 10px 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  position: relative;
+  z-index: 1;
 }
 
-.todo-item[data-priority="medium"]::before {
-  background: var(--priority-medium);
-  box-shadow: 0 0 10px var(--priority-medium);
+.task-section-title {
+  font-weight: 600;
+  text-transform: uppercase;
 }
 
-.todo-item[data-priority="low"]::before {
-  background: var(--priority-low);
-  box-shadow: 0 0 10px var(--priority-low);
+.task-section-ratio {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
 }
 
-/* Drag Handle */
+/* Clean Borderless Task Row */
+.todo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 8px 9px 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  z-index: 1;
+  animation: rowCascade 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+
+.todo-item.completed {
+  opacity: 0.60;
+}
+
+.todo-item.completed:hover {
+  opacity: 0.84;
+}
+
+/* Collapsed Completed Toggle (keeps DOM direct children for DragDropManager) */
+.todos-container.completed-collapsed .todo-item.completed {
+  display: none;
+}
+
+/* Collapsible Completed Header */
+.completed-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px 6px 8px;
+  border: none;
+  border-top: 1px solid var(--border-color-subtle);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.2px;
+  font-weight: 500;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+  transition: color var(--trans-fast);
+}
+
+.completed-toggle:hover {
+  color: var(--text-primary);
+}
+
+.completed-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.completed-chevron {
+  transform: rotate(90deg);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0.78;
+}
+
+.todos-container.completed-collapsed .completed-chevron {
+  transform: rotate(0deg);
+}
+
+/* Hover-only Drag Handle */
 .todo-drag-handle {
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
   cursor: grab;
-  opacity: 0.35;
+  opacity: 0;
+  height: 19px;
+  width: 14px;
   transition: opacity var(--trans-fast), color var(--trans-fast);
-  padding: 3px;
   flex-shrink: 0;
+  touch-action: none;
 }
 
 .todo-item:hover .todo-drag-handle {
-  opacity: 0.85;
-  color: var(--text-secondary);
+  opacity: 0.62;
+}
+
+.todo-drag-handle:hover {
+  opacity: 1 !important;
+  color: var(--text-primary);
 }
 
 .todo-drag-handle:active {
   cursor: grabbing;
 }
 
-/* Custom Glass Checkbox */
+/* Animated SVG Checkbox with Subtle Priority Border Tint */
 .todo-checkbox-wrapper {
   position: relative;
   display: flex;
@@ -96,325 +158,266 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  margin-top: 1.5px;
+  width: 18px;
+  height: 18px;
 }
 
 .todo-checkbox {
   appearance: none;
   -webkit-appearance: none;
-  width: 19px;
-  height: 19px;
-  border: 1.8px solid var(--text-muted);
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.05);
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 6px;
+  background: transparent;
   cursor: pointer;
   outline: none;
-  transition: all var(--trans-fast);
+  transition: all 0.2s cubic-bezier(0.34, 1.48, 0.64, 1);
   position: relative;
+}
+
+.todo-item[data-priority="high"] .todo-checkbox {
+  border-color: rgba(230, 100, 112, 0.62);
+}
+
+.todo-item[data-priority="medium"] .todo-checkbox {
+  border-color: rgba(229, 164, 72, 0.62);
 }
 
 .todo-checkbox:hover {
   border-color: var(--accent-color);
   background: var(--accent-subtle);
-  transform: scale(1.05);
 }
 
 .todo-checkbox:checked {
-  background: var(--accent-gradient);
+  background: var(--accent-color);
   border-color: var(--accent-color);
-  box-shadow: 0 0 8px var(--accent-subtle);
 }
 
-.todo-checkbox:checked::after {
-  content: '';
+.todo-checkbox-icon {
   position: absolute;
-  left: 5px;
-  top: 1.5px;
-  width: 5px;
-  height: 9px;
-  border: solid #ffffff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-ink);
+  pointer-events: none;
 }
 
-/* Todo Content Area */
+.todo-checkbox-icon svg {
+  width: 11px;
+  height: 11px;
+}
+
+.todo-checkbox-icon path {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  transition: stroke-dashoffset 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
+}
+
+.todo-checkbox:checked + .todo-checkbox-icon path {
+  stroke-dashoffset: 0;
+}
+
+/* Completion Spark Ring & 6-Particle Micro-Burst */
+.check-spark {
+  position: absolute;
+  inset: -4px;
+  border-radius: 8px;
+  border: 1.5px solid var(--accent-color);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.todo-item.just-done .check-spark {
+  animation: sparkPop 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.burst-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  pointer-events: none;
+  animation: burstDot 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Content Box (Natural 2-line wrap) */
 .todo-content {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
 }
 
 .todo-text {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.42;
   color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   word-break: break-word;
+  cursor: text;
   transition: color var(--trans-fast);
 }
 
-/* Completed Todo Visual */
-.todo-item.completed {
-  opacity: 0.55;
-  background: rgba(0, 0, 0, 0.05);
-}
-
 .todo-item.completed .todo-text {
-  text-decoration: line-through;
   color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-muted);
 }
 
-.todo-item.completed::before {
-  opacity: 0.4;
-  box-shadow: none;
-}
-
-/* Inline Edit Input */
 .todo-edit-input {
   width: 100%;
+  background: var(--bg-surface-well);
+  border: 1px solid var(--accent-border);
+  border-radius: 6px;
+  padding: 2px 6px;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-primary);
-  background: var(--bg-card-hover);
-  border: 1.5px solid var(--accent-color);
-  border-radius: var(--radius-sm);
-  padding: 4px 8px;
   outline: none;
   box-shadow: 0 0 0 2px var(--accent-subtle);
+  user-select: text;
+  -webkit-user-select: text;
 }
 
-/* Metadata Row (Priority & Deadline Badges) */
+/* Quiet Single-Line Micro-Meta */
 .todo-meta {
   display: flex;
   align-items: center;
-  gap: 6px;
   flex-wrap: wrap;
-  margin-top: 1px;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-muted);
 }
 
-/* Glowing Glass Priority Badge / Tag */
-.priority-badge,
-.priority-tag {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  padding: 2px 6px;
-  border-radius: var(--radius-pill);
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  line-height: 1;
+.meta-pri {
+  cursor: pointer;
+  transition: opacity var(--trans-fast);
 }
+.meta-pri:hover { opacity: 0.8; }
+.meta-pri.high { color: var(--priority-high); font-weight: 500; }
+.meta-pri.medium { color: var(--priority-medium); font-weight: 500; }
+.meta-pri.low { color: var(--priority-low); }
 
-.priority-badge.high,
-.priority-tag.high {
-  background: var(--priority-high-bg);
-  color: var(--priority-high);
-  border: 1px solid var(--priority-high-border);
-  box-shadow: 0 0 8px rgba(244, 63, 94, 0.2);
-}
+.meta-sep { opacity: 0.45; }
 
-.priority-badge.medium,
-.priority-tag.medium {
-  background: var(--priority-medium-bg);
-  color: var(--priority-medium);
-  border: 1px solid var(--priority-medium-border);
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.2);
-}
-
-.priority-badge.low,
-.priority-tag.low {
-  background: var(--priority-low-bg);
-  color: var(--priority-low);
-  border: 1px solid var(--priority-low-border);
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.2);
-}
-
-/* Glass Deadline Badge */
 .due-badge {
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color-subtle);
+  font-family: var(--font-mono);
+  font-size: 10.2px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--trans-fast);
 }
 
-.due-badge.today {
-  background: var(--priority-medium-bg);
-  color: var(--priority-medium);
-  border-color: var(--priority-medium-border);
-}
-
-.due-badge.tomorrow {
-  background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
-  border-color: rgba(56, 189, 248, 0.3);
+.due-badge:hover {
+  color: var(--text-primary);
 }
 
 .due-badge.overdue {
-  background: var(--priority-high-bg);
   color: var(--priority-high);
-  border-color: var(--priority-high-border);
-  animation: pulseOverdue 2s infinite;
+  font-weight: 500;
 }
 
-@keyframes pulseOverdue {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.75; }
+.due-badge.today {
+  color: var(--priority-medium);
+  font-weight: 500;
 }
 
-/* Actions on Hover */
+.due-badge.tomorrow {
+  color: var(--text-secondary);
+}
+
+/* Hover-Only Row Action Controls */
 .todo-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   opacity: 0;
   transition: opacity var(--trans-fast);
   flex-shrink: 0;
+  margin-top: -1px;
 }
 
-.todo-item:hover .todo-actions {
+.todo-item:hover .todo-actions,
+.todo-item:focus-within .todo-actions {
   opacity: 1;
 }
 
 .todo-btn {
-  background: transparent;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   border: none;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-sm);
-  display: flex;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-muted);
   cursor: pointer;
   transition: all var(--trans-fast);
 }
 
 .todo-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--bg-surface-2);
   color: var(--text-primary);
-  transform: translateY(-0.5px);
 }
+
+.todo-btn.btn-priority.priority-high { color: var(--priority-high); }
+.todo-btn.btn-priority.priority-medium { color: var(--priority-medium); }
+.todo-btn.btn-priority.priority-low { color: var(--priority-low); }
+.todo-btn.btn-deadline.has-deadline { color: var(--accent-color); }
 
 .todo-btn.btn-delete:hover {
-  background: rgba(244, 63, 94, 0.2);
-  color: var(--priority-high);
-}
-
-.todo-btn.btn-priority.priority-high {
-  color: var(--priority-high);
-}
-.todo-btn.btn-priority.priority-high:hover {
   background: var(--priority-high-bg);
+  color: var(--priority-high);
 }
 
-.todo-btn.btn-priority.priority-medium {
-  color: var(--priority-medium);
-}
-.todo-btn.btn-priority.priority-medium:hover {
-  background: var(--priority-medium-bg);
-}
-
-.todo-btn.btn-priority.priority-low {
-  color: var(--priority-low);
-}
-.todo-btn.btn-priority.priority-low:hover {
-  background: var(--priority-low-bg);
-}
-
-.todo-btn.btn-deadline.has-deadline {
-  color: var(--accent-color);
-}
-.todo-btn.btn-deadline:hover {
-  color: var(--accent-color);
-  background: var(--accent-subtle);
-}
-
-.priority-tag.is-clickable {
-  cursor: pointer;
-  transition: transform var(--trans-fast), filter var(--trans-fast);
-}
-.priority-tag.is-clickable:hover {
-  transform: scale(1.08);
-  filter: brightness(1.15);
-}
-
-/* Yellow Border Glow for Selected Note in Search */
-.todo-item.search-highlight-yellow-glow {
-  border: 2.5px solid #f59e0b !important;
-  outline: 2.5px solid #facc15 !important;
-  outline-offset: -1px !important;
-  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.65), 0 0 24px rgba(245, 158, 11, 0.5) !important;
-  animation: searchYellowBorderPulse 1s ease-in-out infinite alternate !important;
-  z-index: 10 !important;
-  position: relative !important;
-}
-
-@keyframes searchYellowBorderPulse {
-  0% {
-    outline-color: #f59e0b;
-    border-color: #f59e0b;
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.55), 0 0 16px rgba(245, 158, 11, 0.4);
-    transform: scale(1.015);
-  }
-  100% {
-    outline-color: #fde047;
-    border-color: #facc15;
-    box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.85), 0 0 32px rgba(245, 158, 11, 0.75);
-    transform: scale(1.02);
-  }
-}
-
-/* ==========================================================================
-   Pointer Drag & Drop Visuals
-   ========================================================================== */
+/* Drag & Drop States */
 body.is-reordering-active {
-  cursor: grabbing !important;
-  user-select: none !important;
-}
-
-body.is-reordering-active * {
   cursor: grabbing !important;
 }
 
 .todo-item.is-dragging-origin {
   opacity: 0.25 !important;
-  border: 1.5px dashed var(--accent-color) !important;
-  transform: scale(0.98);
 }
 
 .todo-drag-ghost {
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45) !important;
-  border-color: var(--accent-color) !important;
-  background: var(--bg-card-hover) !important;
-  border-radius: var(--radius-md);
-  will-change: transform;
-  pointer-events: none !important;
   position: fixed !important;
   z-index: 99999 !important;
-  overflow: hidden;
+  pointer-events: none !important;
+  background: var(--bg-popover) !important;
+  border: 1px solid var(--accent-border) !important;
+  box-shadow: var(--shadow-popover) !important;
+  border-radius: 11px !important;
+  opacity: 0.96 !important;
+}
+
+.item-dropped-flash {
+  background: var(--accent-subtle) !important;
+  transition: background 0.4s ease !important;
 }
 
 .drop-indicator-line {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 2.5px;
+  height: 2px;
   background: var(--accent-color);
-  border-radius: 2px;
-  box-shadow: 0 0 10px var(--accent-color);
+  border-radius: 99px;
   pointer-events: none;
-  z-index: 50;
-  transform: translateY(-50%);
+  z-index: 20;
 }
 
 .drop-indicator-line::before,
@@ -423,17 +426,16 @@ body.is-reordering-active * {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--accent-color);
-  box-shadow: 0 0 6px var(--accent-color);
 }
 .drop-indicator-line::before { left: -2px; }
 .drop-indicator-line::after { right: -2px; }
 
 /* ==========================================================================
-   Empty State (Glassmorphism)
+   Empty State
    ========================================================================== */
 .empty-state {
   display: flex;
@@ -443,59 +445,57 @@ body.is-reordering-active * {
   text-align: center;
   padding: 40px 20px;
   flex: 1;
-  min-height: 240px;
+  min-height: 220px;
 }
 
 .empty-state-icon-wrapper {
-  width: 62px;
-  height: 62px;
-  border-radius: 18px;
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
   background: var(--accent-subtle);
-  border: 1px solid rgba(245, 158, 11, 0.28);
+  border: 1px solid var(--accent-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
-  box-shadow: 0 0 24px var(--accent-subtle), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  margin-bottom: 14px;
+  color: var(--accent-color);
   transition: transform var(--trans-bounce);
 }
 
 .empty-state:hover .empty-state-icon-wrapper {
-  transform: scale(1.06) rotate(3deg);
+  transform: scale(1.06);
 }
 
 .empty-state-icon {
-  width: 30px;
-  height: 30px;
-  color: var(--accent-color);
-  filter: drop-shadow(0 0 8px var(--accent-color));
+  width: 26px;
+  height: 26px;
 }
 
 .empty-state-title {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--text-primary);
-  margin-bottom: 6px;
-  letter-spacing: -0.01em;
+  margin-bottom: 5px;
+  letter-spacing: -0.015em;
 }
 
 .empty-state-subtitle {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text-muted);
-  max-width: 270px;
-  line-height: 1.55;
+  max-width: 255px;
+  line-height: 1.5;
 }
 
 /* ==========================================================================
-   Deadline Picker Popover Modal (Glassmorphism)
+   Deadline Picker Popover Sheet
    ========================================================================== */
 .deadline-popover-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  z-index: 1000;
+  background: rgba(6, 7, 10, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 2200;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -510,13 +510,11 @@ body.is-reordering-active * {
 }
 
 .deadline-popover {
-  background: var(--bg-window-mesh);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border-color);
-  border-top-left-radius: 16px;
-  border-top-right-radius: 16px;
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+  background: var(--bg-modal-solid);
+  border: 1px solid var(--border-strong);
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+  box-shadow: 0 -14px 42px rgba(0, 0, 0, 0.42);
   width: 100%;
   max-width: 480px;
   padding: 16px 18px 20px;
@@ -524,7 +522,7 @@ body.is-reordering-active * {
   transition: transform var(--trans-bounce);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .deadline-popover-backdrop.open .deadline-popover {
@@ -538,22 +536,26 @@ body.is-reordering-active * {
 }
 
 .deadline-title {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   color: var(--text-primary);
 }
 
+.deadline-title .ico {
+  color: var(--accent-color);
+}
+
 .deadline-close-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: none;
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-color-subtle);
   color: var(--text-muted);
   cursor: pointer;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -561,30 +563,32 @@ body.is-reordering-active * {
 }
 
 .deadline-close-btn:hover {
-  background: rgba(244, 63, 94, 0.2);
+  background: var(--priority-high-bg);
   color: var(--priority-high);
+  border-color: var(--priority-high-border);
 }
 
 .deadline-presets-label {
-  font-size: 11px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.05em;
 }
 
 .deadline-presets-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
 
 .preset-chip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
-  background: var(--bg-card);
+  padding: 8px 11px;
+  background: var(--bg-surface-1);
   border: 1px solid var(--border-color-subtle);
   border-radius: var(--radius-sm);
   font-size: 12px;
@@ -594,137 +598,115 @@ body.is-reordering-active * {
   transition: all var(--trans-fast);
 }
 
-.preset-chip:hover {
-  border-color: var(--accent-color);
-  background: var(--accent-subtle);
-  color: var(--accent-color);
-  transform: translateY(-1px);
-}
-
-.preset-chip .preset-time {
-  font-size: 11px;
-  opacity: 0.75;
-  font-family: var(--font-mono);
-}
-
-.deadline-custom-row,
-.custom-datetime-inputs {
-  display: flex;
-  gap: 10px;
-}
-
-.deadline-field {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.deadline-field label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.deadline-input,
-.custom-date-input,
-.custom-time-input {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color-subtle);
-  border-radius: var(--radius-sm);
-  padding: 7px 10px;
-  font-family: inherit;
-  font-size: 12.5px;
-  color: var(--text-primary);
-  outline: none;
-  transition: all var(--trans-fast);
-  flex: 1;
-}
-
-.deadline-input:focus,
-.custom-date-input:focus,
-.custom-time-input:focus {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 2px var(--accent-subtle);
-}
-
-/* Error Banner in Deadline Popover */
-.deadline-error-banner,
-.deadline-error-msg {
-  display: none;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: rgba(244, 63, 94, 0.15);
-  border: 1px solid rgba(244, 63, 94, 0.35);
-  color: #fda4af;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
+.preset-chip-label {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-[data-theme="light"] .deadline-error-banner,
-[data-theme="light"] .deadline-error-msg {
-  background: #fef2f2;
-  color: #b91c1c;
+.preset-chip:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+  color: var(--accent-color);
 }
 
-.deadline-error-banner.show,
+.preset-chip .preset-time {
+  font-size: 10.5px;
+  opacity: 0.72;
+  font-family: var(--font-mono);
+}
+
+.custom-datetime-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.custom-datetime-inputs {
+  display: flex;
+  gap: 8px;
+}
+
+.custom-date-input,
+.custom-time-input {
+  background: var(--bg-surface-well);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  outline: none;
+  flex: 1;
+  transition: border-color var(--trans-fast), box-shadow var(--trans-fast);
+}
+
+.custom-date-input:focus,
+.custom-time-input:focus {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+.deadline-error-msg {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--priority-high-bg);
+  border: 1px solid var(--priority-high-border);
+  color: var(--priority-high);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
 .deadline-error-msg.show {
   display: flex;
-  animation: bannerShake 0.4s ease;
-}
-
-@keyframes bannerShake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-4px); }
-  40%, 80% { transform: translateX(4px); }
+  animation: subtleShake 0.32s ease;
 }
 
 .deadline-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
-.btn-deadline-clear,
-.btn-clear-deadline {
-  background: transparent;
-  border: 1px solid var(--border-color-subtle);
-  padding: 7px 14px;
+.btn-clear-deadline,
+.btn-apply-deadline {
+  padding: 8px 14px;
   border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-muted);
   cursor: pointer;
-  transition: all var(--trans-fast);
-}
-
-.btn-deadline-clear:hover,
-.btn-clear-deadline:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
-}
-
-.btn-deadline-apply,
-.btn-apply-deadline {
-  background: var(--accent-gradient);
   border: none;
-  padding: 7px 18px;
-  border-radius: var(--radius-sm);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #ffffff;
-  cursor: pointer;
-  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.4);
   transition: all var(--trans-fast);
 }
 
-.btn-deadline-apply:hover,
+.btn-clear-deadline {
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-color-subtle);
+  color: var(--text-secondary);
+}
+
+.btn-clear-deadline:hover {
+  color: var(--priority-high);
+  border-color: var(--priority-high-border);
+  background: var(--priority-high-bg);
+}
+
+.btn-apply-deadline {
+  background: var(--accent-color);
+  color: var(--accent-ink);
+  box-shadow: var(--btn-raise);
+  min-width: 110px;
+}
+
 .btn-apply-deadline:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.btn-apply-deadline:active {
+  transform: scale(0.96);
 }

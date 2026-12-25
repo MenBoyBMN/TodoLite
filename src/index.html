@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="light">
+<html lang="vi" data-theme="dark" data-style="glass" data-accent="sapphire">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="TodoLite - Sổ tay ghi chú việc cần làm siêu nhẹ, chạy System Tray, luôn hiển thị trên cùng (Always on Top).">
+  <meta name="description" content="TodoLite - Sổ tay việc cần làm, ghi chú, Focus Pomodoro, máy tính và lộ trình siêu nhẹ cho Windows.">
   <title>TodoLite — Sổ Tay Việc Cần Làm</title>
 
-  <!-- Google Fonts: Inter -->
+  <!-- Google Fonts: Be Vietnam Pro + IBM Plex Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
   <!-- Stylesheets -->
   <link rel="stylesheet" href="css/variables.css">
@@ -25,1192 +25,948 @@
   <link rel="stylesheet" href="css/roadmap-common.css">
   <link rel="stylesheet" href="css/roadmap-viewer.css">
   <link rel="stylesheet" href="css/settings.css">
+  <link rel="stylesheet" href="css/updater.css">
 </head>
 <body>
   <main id="app-window" class="is-pinned">
-    <!-- 1. Custom Titlebar with Always-on-Top Pin & Window Controls -->
-    <header class="app-titlebar" id="app-titlebar" data-tauri-drag-region>
-      <div class="titlebar-brand" data-tauri-drag-region>
-        <span class="notebook-spine-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path>
-            <path d="M6 6h10"></path>
-            <path d="M6 10h10"></path>
-          </svg>
+    <!-- 1. Transparent Custom Frameless Titlebar (42px) -->
+    <header class="app-titlebar" id="app-titlebar">
+      <div class="titlebar-brand">
+        <span class="notebook-spine-icon" aria-hidden="true">
+          <svg class="ico ico-sm"><use href="#tl-brand"></use></svg>
         </span>
         <h1 class="app-title">TodoLite</h1>
-        <button id="btn-app-info" class="btn-info-icon" title="Hướng dẫn sử dụng" aria-label="Hướng dẫn sử dụng">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-          </svg>
+        <button type="button" id="btn-app-info" class="btn-info-icon" title="Hướng dẫn sử dụng" aria-label="Hướng dẫn sử dụng">
+          <svg class="ico ico-sm"><use href="#tl-info"></use></svg>
         </button>
       </div>
 
-      <div class="titlebar-drag-spacer" data-tauri-drag-region></div>
+      <div class="titlebar-drag-spacer"></div>
 
       <div class="titlebar-actions">
-        <!-- Roadmap Quick Button -->
-        <button id="btn-open-roadmap" class="titlebar-roadmap-btn" data-tooltip="Xem danh sách Lộ Trình" aria-label="Lộ Trình">
-          <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="5" cy="6" r="3"></circle>
-            <circle cx="19" cy="6" r="3"></circle>
-            <circle cx="12" cy="18" r="3"></circle>
-            <path d="M8 6h8"></path>
-            <path d="M6.5 8.5 10.5 15.5"></path>
-            <path d="M17.5 8.5 13.5 15.5"></path>
-          </svg>
-          <span>Lộ trình</span>
+        <button type="button" id="btn-open-settings" class="action-btn btn-settings" title="Cài đặt hệ thống (Ctrl+,)" aria-label="Cài đặt">
+          <svg class="ico"><use href="#tl-settings"></use></svg>
+          <span id="settings-update-dot" class="settings-update-dot" aria-hidden="true"></span>
         </button>
-
-        <!-- Settings Button -->
-        <button id="btn-open-settings" class="action-btn btn-settings" data-tooltip="Cài đặt hệ thống (Ctrl+,)" aria-label="Cài đặt">
-          <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
+        <div class="titlebar-divider" aria-hidden="true"></div>
+        <button type="button" id="btn-minimize" class="action-btn btn-minimize" title="Thu nhỏ" aria-label="Thu nhỏ">
+          <svg class="ico ico-sm"><use href="#tl-min"></use></svg>
         </button>
-
-        <!-- Minimize Window -->
-        <button id="btn-minimize" class="action-btn btn-minimize" data-tooltip="Thu nhỏ" aria-label="Thu nhỏ">
-          <svg width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </button>
-
-        <!-- Close / Hide to Tray -->
-        <button id="btn-close" class="action-btn btn-close" data-tooltip="Ẩn xuống khay hệ thống" aria-label="Đóng">
-          <svg width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
+        <button type="button" id="btn-close" class="action-btn btn-close" title="Ẩn xuống khay hệ thống" aria-label="Đóng">
+          <svg class="ico ico-sm"><use href="#tl-close"></use></svg>
         </button>
       </div>
     </header>
 
-    <!-- 2. Tab Navigation (Windows Explorer / Chrome Style) -->
-    <!-- Checklist Tab Navigation -->
-    <nav id="checklist-tab-nav" class="tab-navigation" aria-label="Danh sách tab công việc">
-      <div id="tabs-list" class="tabs-list">
-        <!-- Dynamically populated tabs -->
-      </div>
-      <button id="btn-add-tab" class="tab-add-btn" title="Thêm tab mới" aria-label="Thêm tab">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-      </button>
-    </nav>
-
-    <!-- Note Tab Navigation -->
-    <nav id="note-tab-nav" class="tab-navigation note-tab-navigation" aria-label="Danh sách tab ghi chú">
-      <div id="note-tabs-list" class="tabs-list">
-        <!-- Dynamically populated note tabs -->
-      </div>
-      <button id="btn-add-note-tab" class="tab-add-btn note-tab-add-btn" title="Thêm tab ghi chú mới" aria-label="Thêm tab ghi chú">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-      </button>
-    </nav>
-
-    <!-- 3. Notebook Ruled Page Body -->
-    <section class="notebook-container">
-      <!-- Sub-Toolbar (Active tab label + Search button) -->
-      <div class="sub-toolbar">
-        <div class="toolbar-left">
-          <span id="current-tab-title" class="toolbar-label">Công việc</span>
-        </div>
-        <div class="toolbar-right">
-          <!-- Note Export Popover Menu (Active in Note Mode) -->
-          <div class="popover-wrapper" id="note-export-wrapper" style="display: none;">
-            <button type="button" id="btn-export-note" class="tool-icon-btn note-export-btn" title="Xuất ghi chú (.md / .txt)" aria-label="Xuất ghi chú">
-              <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-            </button>
-            <div id="note-export-popover" class="note-popover note-export-popover">
-              <div class="palette-title">Xuất Ghi Chú Đang Mở</div>
-              <button type="button" class="note-export-option-btn" id="btn-export-md">
-                <span class="export-opt-icon">📝</span>
-                <div class="export-opt-text">
-                  <span class="export-opt-title">Markdown (.md)</span>
-                  <span class="export-opt-desc">Chuẩn đề mục, in đậm, danh sách</span>
-                </div>
-              </button>
-              <button type="button" class="note-export-option-btn" id="btn-export-txt">
-                <span class="export-opt-icon">📄</span>
-                <div class="export-opt-text">
-                  <span class="export-opt-title">Văn bản thuần (.txt)</span>
-                  <span class="export-opt-desc">Chuẩn UTF-8, mở trên mọi thiết bị</span>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          <button id="btn-tool-search" class="tool-icon-btn" title="Tìm kiếm (Ctrl+F)" aria-label="Tìm kiếm">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
+    <!-- 2. Body Shell: Left Vertical Icon Rail (54px) + Floating Inset Workspace Sheet -->
+    <div class="app-body-shell">
+      <aside id="app-bottom-bar" class="app-left-rail" aria-label="Thanh điều hướng chế độ">
+        <div class="rail-nav-group" role="tablist">
+          <div id="rail-indicator" class="rail-indicator" aria-hidden="true"></div>
+          <button type="button" class="bottom-tab-btn rail-btn active" data-mode="checklist" data-tip="Việc cần làm · Alt+1" title="Việc cần làm (Alt+1)" role="tab" aria-selected="true" aria-label="Việc cần làm">
+            <svg class="ico"><use href="#tl-tasks"></use></svg>
           </button>
-        </div>
-      </div>
-
-      <!-- Todo List Scroll View -->
-      <div class="todo-scroll-area">
-        <div id="todos-container" class="todos-container">
-          <!-- Dynamically populated todos -->
-        </div>
-
-        <!-- Empty State View -->
-        <div id="empty-state" class="empty-state" style="display: none;">
-          <div class="empty-state-icon-wrapper">
-            <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 11l3 3L22 4"></path>
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-            </svg>
-          </div>
-          <div class="empty-state-title">Chưa có công việc nào!</div>
-          <p class="empty-state-subtitle">Nhập việc cần làm vào ô bên dưới rồi nhấn Enter để bắt đầu ngày làm việc hiệu quả ✨</p>
-        </div>
-      </div>
-
-      <!-- TakeNote Editor Area -->
-      <div id="note-editor-area" class="note-editor-area" style="display: none;">
-        <!-- Rich Formatting Toolbar -->
-        <div class="note-toolbar" id="note-toolbar">
-          <!-- Undo / Redo History Group (Max 3 Redo Levels) -->
-          <div class="toolbar-group">
-            <button type="button" class="note-tool-btn" id="btn-note-undo" title="Hoàn tác (Ctrl+Z)" disabled>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 7v6h6"></path>
-                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
-              </svg>
-            </button>
-            <button type="button" class="note-tool-btn" id="btn-note-redo" title="Làm lại (Ctrl+Y, tối đa 3 lần)" disabled>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 7v6h-6"></path>
-                <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"></path>
-              </svg>
-            </button>
-          </div>
-
-          <div class="toolbar-divider"></div>
-
-          <!-- Text Styling Group -->
-          <div class="toolbar-group">
-            <button type="button" class="note-tool-btn" data-command="bold" title="In đậm (Ctrl+B)">
-              <strong>B</strong>
-            </button>
-            <button type="button" class="note-tool-btn" data-command="italic" title="In nghiêng (Ctrl+I)">
-              <em>I</em>
-            </button>
-            <button type="button" class="note-tool-btn" data-command="underline" title="Gạch chân (Ctrl+U)">
-              <u>U</u>
-            </button>
-            <button type="button" class="note-tool-btn" data-command="strikeThrough" title="Gạch ngang">
-              <s>S</s>
-            </button>
-          </div>
-
-          <div class="toolbar-divider"></div>
-
-          <!-- Headings & Font Size -->
-          <div class="toolbar-group">
-            <select id="note-heading-select" class="note-select" title="Định dạng tiêu đề">
-              <option value="p">Văn bản</option>
-              <option value="h1">Tiêu đề 1</option>
-              <option value="h2">Tiêu đề 2</option>
-              <option value="h3">Tiêu đề 3</option>
-            </select>
-            <select id="note-size-select" class="note-select" title="Cỡ chữ">
-              <option value="3">Cỡ vừa</option>
-              <option value="2">Cỡ nhỏ</option>
-              <option value="4">Cỡ lớn</option>
-              <option value="5">Cỡ rất lớn</option>
-            </select>
-          </div>
-
-          <div class="toolbar-divider"></div>
-
-          <!-- Color & Highlight Popovers -->
-          <div class="toolbar-group">
-            <!-- Text Color Button with Popover -->
-            <div class="popover-wrapper">
-              <button type="button" id="btn-note-color" class="note-tool-btn" title="Màu chữ">
-                <span class="color-indicator-char">A</span>
-                <span id="text-color-bar" class="color-bar"></span>
-              </button>
-              <div id="text-color-popover" class="note-popover color-palette">
-                <div class="palette-title">Màu chữ</div>
-                <div class="palette-grid">
-                  <button type="button" class="palette-swatch" data-color="inherit" style="background: var(--text-primary);" title="Mặc định"></button>
-                  <button type="button" class="palette-swatch" data-color="#ef4444" style="background: #ef4444;" title="Đỏ"></button>
-                  <button type="button" class="palette-swatch" data-color="#f97316" style="background: #f97316;" title="Cam"></button>
-                  <button type="button" class="palette-swatch" data-color="#eab308" style="background: #eab308;" title="Vàng"></button>
-                  <button type="button" class="palette-swatch" data-color="#22c55e" style="background: #22c55e;" title="Xanh lá"></button>
-                  <button type="button" class="palette-swatch" data-color="#06b6d4" style="background: #06b6d4;" title="Xanh lơ"></button>
-                  <button type="button" class="palette-swatch" data-color="#3b82f6" style="background: #3b82f6;" title="Xanh dương"></button>
-                  <button type="button" class="palette-swatch" data-color="#a855f7" style="background: #a855f7;" title="Tím"></button>
-                  <button type="button" class="palette-swatch" data-color="#ec4899" style="background: #ec4899;" title="Hồng"></button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Highlight Color Button with Popover -->
-            <div class="popover-wrapper">
-              <button type="button" id="btn-note-highlight" class="note-tool-btn" title="Bút dạ quang (Highlight)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m9 11-6 6v3h3l6-6"/>
-                  <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>
-                </svg>
-                <span id="highlight-color-bar" class="color-bar"></span>
-              </button>
-              <div id="highlight-color-popover" class="note-popover color-palette">
-                <div class="palette-title">Màu Highlight</div>
-                <div class="palette-grid">
-                  <button type="button" class="palette-swatch" data-highlight="#fef08a" style="background: #fef08a;" title="Vàng dạ quang"></button>
-                  <button type="button" class="palette-swatch" data-highlight="#bbf7d0" style="background: #bbf7d0;" title="Xanh lá pastel"></button>
-                  <button type="button" class="palette-swatch" data-highlight="#bae6fd" style="background: #bae6fd;" title="Xanh mây"></button>
-                  <button type="button" class="palette-swatch" data-highlight="#fed7aa" style="background: #fed7aa;" title="Cam đào"></button>
-                  <button type="button" class="palette-swatch" data-highlight="#fbcfe8" style="background: #fbcfe8;" title="Hồng phấn"></button>
-                  <button type="button" class="palette-swatch" data-highlight="#e9d5ff" style="background: #e9d5ff;" title="Tím nhạt"></button>
-                  <button type="button" class="palette-swatch clear-highlight" data-highlight="transparent" title="Xóa Highlight">✕</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="toolbar-divider"></div>
-
-          <!-- Lists & Insert Items -->
-          <div class="toolbar-group">
-            <button type="button" class="note-tool-btn" data-command="insertUnorderedList" title="Danh sách gạch đầu dòng">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-                <line x1="9" y1="6" x2="20" y2="6"></line>
-                <line x1="9" y1="12" x2="20" y2="12"></line>
-                <line x1="9" y1="18" x2="20" y2="18"></line>
-                <circle cx="4" cy="6" r="1.5" fill="currentColor"></circle>
-                <circle cx="4" cy="12" r="1.5" fill="currentColor"></circle>
-                <circle cx="4" cy="18" r="1.5" fill="currentColor"></circle>
-              </svg>
-            </button>
-            <button type="button" class="note-tool-btn" data-command="insertOrderedList" title="Danh sách số thứ tự">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-                <line x1="10" y1="6" x2="20" y2="6"></line>
-                <line x1="10" y1="12" x2="20" y2="12"></line>
-                <line x1="10" y1="18" x2="20" y2="18"></line>
-                <circle cx="4" cy="6" r="1" fill="currentColor"></circle>
-                <circle cx="4" cy="12" r="1" fill="currentColor"></circle>
-                <circle cx="4" cy="18" r="1" fill="currentColor"></circle>
-              </svg>
-            </button>
-
-            <!-- Emoji Picker Popover -->
-            <div class="popover-wrapper">
-              <button type="button" id="btn-note-emoji" class="note-tool-btn" title="Chèn biểu tượng cảm xúc / Icon">
-                😀
-              </button>
-              <div id="emoji-popover" class="note-popover emoji-palette">
-                <div class="palette-title">Biểu tượng & Icon</div>
-                <div class="emoji-grid" id="emoji-grid">
-                  <!-- Injected via JS -->
-                </div>
-              </div>
-            </div>
-
-            <!-- Horizontal divider -->
-            <button type="button" class="note-tool-btn" id="btn-note-hr" title="Đường kẻ phân cách">
-              ―
-            </button>
-
-            <!-- Clear formatting -->
-            <button type="button" class="note-tool-btn" data-command="removeFormat" title="Xóa toàn bộ định dạng">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <path d="M4 7V4h16v3M9 20h6M12 4v16"/>
-                <line x1="18" y1="19" x2="23" y2="14" stroke="#ef4444" stroke-width="2.2"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- Note ContentEditable Scroll Area -->
-        <!-- Find in Document Bar (IDE-style Ctrl+F for Note) -->
-        <div id="note-find-bar" class="note-find-bar">
-          <svg class="note-find-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="text" id="note-find-input" class="note-find-input" placeholder="Tìm trong ghi chú..." autocomplete="off" spellcheck="false">
-          <span id="note-find-count" class="note-find-count"></span>
-          <button type="button" id="note-find-prev" class="note-find-btn" title="Kết quả trước (Shift+Enter)">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="18 15 12 9 6 15"></polyline>
-            </svg>
+          <button type="button" class="bottom-tab-btn rail-btn" data-mode="note" data-tip="Ghi chú · Alt+2" title="Sổ tay ghi chú (Alt+2)" role="tab" aria-selected="false" aria-label="Ghi chú">
+            <svg class="ico"><use href="#tl-notes"></use></svg>
           </button>
-          <button type="button" id="note-find-next" class="note-find-btn" title="Kết quả tiếp (Enter)">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
+          <button type="button" class="bottom-tab-btn rail-btn" data-mode="focus" data-tip="Focus · Alt+3" title="Phiên tập trung (Alt+3)" role="tab" aria-selected="false" aria-label="Phiên tập trung">
+            <svg class="ico"><use href="#tl-focus"></use></svg>
           </button>
-          <button type="button" id="note-find-close" class="note-find-btn find-close-btn" title="Đóng tìm kiếm (Esc)">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
+          <button type="button" class="bottom-tab-btn rail-btn" data-mode="calculator" data-tip="Máy tính · Alt+4" title="Máy tính bỏ túi (Alt+4)" role="tab" aria-selected="false" aria-label="Máy tính">
+            <svg class="ico"><use href="#tl-calc"></use></svg>
           </button>
-        </div>
-        <div class="note-editor-wrapper">
-          <div 
-            id="note-editor" 
-            class="note-editor" 
-            contenteditable="true" 
-            spellcheck="false" 
-            data-placeholder="Bắt đầu viết ghi chú tại đây... (Hỗ trợ gõ tiếng Việt, in đậm, đổi màu, highlight, chèn icon)"
-          ></div>
-        </div>
-
-        <!-- Note Status Bar -->
-        <div class="note-statusbar">
-          <div class="note-status-info">
-            <span id="note-word-count">0 từ</span>
-            <span class="status-dot">•</span>
-            <span id="note-char-count">0 ký tự</span>
-          </div>
-          <div class="note-sync-indicator" id="note-sync-indicator">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-            <span id="note-sync-text">Đã lưu tự động</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Focus Session Area -->
-      <div id="focus-session-area" class="focus-session-area">
-        <!-- Header -->
-        <div class="focus-top-header">
-          <div class="focus-heading-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
-            </svg>
-            Phiên Làm Việc Tập Trung
-          </div>
-          <span id="focus-today-badge" class="focus-today-badge">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
-            </svg>
-            Hôm nay: 0 phút
-          </span>
-        </div>
-
-        <!-- Setup Card -->
-        <div id="focus-setup-card" class="focus-setup-card">
-          <!-- 1. Total Target Time -->
-          <div>
-            <div class="focus-group-label">
-              <span>🎯 Tổng thời gian làm việc mục tiêu</span>
-              <span class="sub-info">Cả buổi làm việc</span>
-            </div>
-            <div class="focus-chips-grid">
-              <button type="button" class="focus-chip-btn" data-target-mins="60">1 Giờ</button>
-              <button type="button" class="focus-chip-btn active" data-target-mins="120">2 Giờ</button>
-              <button type="button" class="focus-chip-btn" data-target-mins="180">3 Giờ</button>
-              <button type="button" class="focus-chip-btn" data-target-mins="240">4 Giờ</button>
-            </div>
-          </div>
-
-          <!-- 2. Work Duration -->
-          <div>
-            <div class="focus-group-label">
-              <span>🔥 Thời gian 1 hiệp tập trung</span>
-              <span class="sub-info">Khoảng làm việc</span>
-            </div>
-            <div class="focus-chips-grid">
-              <button type="button" class="focus-chip-btn active" data-work-mins="25">25 phút</button>
-              <button type="button" class="focus-chip-btn" data-work-mins="45">45 phút</button>
-              <button type="button" class="focus-chip-btn" data-work-mins="50">50 phút</button>
-              <button type="button" class="focus-chip-btn" data-work-mins="60">60 phút</button>
-            </div>
-          </div>
-
-          <!-- 3. Break Duration -->
-          <div>
-            <div class="focus-group-label">
-              <span>☕ Thời gian giải lao</span>
-              <span class="sub-info">Nghỉ giữa hiệp</span>
-            </div>
-            <div class="focus-chips-grid">
-              <button type="button" class="focus-chip-btn active" data-break-mins="5">5 phút</button>
-              <button type="button" class="focus-chip-btn" data-break-mins="10">10 phút</button>
-              <button type="button" class="focus-chip-btn" data-break-mins="15">15 phút</button>
-              <button type="button" class="focus-chip-btn" data-break-mins="20">20 phút</button>
-            </div>
-          </div>
-
-          <!-- 4. Linked Todo Task -->
-          <div>
-            <div class="focus-group-label">
-              <span>📌 Gắn với công việc cụ thể (Tùy chọn)</span>
-            </div>
-            <select id="focus-task-select" class="focus-task-select">
-              <option value="">-- Không gắn công việc (Tự do) --</option>
-            </select>
-          </div>
-
-          <!-- 5. Preferences -->
-          <div class="focus-switch-row">
-            <label class="focus-switch-label" for="focus-auto-next-toggle">
-              <input type="checkbox" id="focus-auto-next-toggle" class="focus-toggle-checkbox" checked>
-              <span>Tự động chuyển tiếp hiệp sau khi hết giờ nghỉ</span>
-            </label>
-          </div>
-          <div class="focus-switch-row">
-            <label class="focus-switch-label" for="focus-sound-toggle">
-              <input type="checkbox" id="focus-sound-toggle" class="focus-toggle-checkbox" checked>
-              <span>Chuông âm thanh báo hiệu khi hết hiệp</span>
-            </label>
-          </div>
-
-          <!-- 6. Start Button -->
-          <button type="button" id="btn-start-focus" class="btn-start-focus-session">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="5 3 19 12 5 21 5 3"></polygon>
-            </svg>
-            Bắt Đầu Tập Trung Ngay
+          <button type="button" id="btn-open-roadmap" class="rail-btn" data-mode="roadmap" data-tip="Lộ trình" title="Xem danh sách Lộ Trình" role="tab" aria-selected="false" aria-label="Lộ trình">
+            <svg class="ico"><use href="#tl-roadmap"></use></svg>
           </button>
         </div>
 
-        <!-- Active Session Card -->
-        <div id="focus-active-card" class="focus-active-card">
-          <!-- Status Pill -->
-          <div id="focus-status-badge" class="focus-status-badge is-work">
-            <span id="focus-status-badge-text">Hiệp 1 • Đang tập trung 🔥</span>
-          </div>
-
-          <!-- Linked Task -->
-          <div id="focus-linked-task-box" class="focus-linked-task-box" style="display: none;">
-            <input type="checkbox" id="focus-linked-task-check" class="focus-linked-task-check" title="Đánh dấu hoàn thành task này">
-            <span id="focus-linked-task-text" class="focus-linked-task-text"></span>
-          </div>
-
-          <!-- Circular SVG Countdown Ring -->
-          <div class="focus-circle-container">
-            <svg class="focus-circle-svg" viewBox="0 0 190 190">
-              <circle class="focus-circle-bg" cx="95" cy="95" r="85"></circle>
-              <circle id="focus-circle-progress" class="focus-circle-progress" cx="95" cy="95" r="85"></circle>
-            </svg>
-            <div class="focus-timer-content">
-              <span id="focus-time-digits" class="focus-time-digits">25:00</span>
-              <span id="focus-time-sublabel" class="focus-time-sublabel">Hiệp tập trung</span>
-            </div>
-          </div>
-
-          <!-- Overall Target Progress Bar -->
-          <div class="focus-total-progress-wrap">
-            <div id="focus-total-progress-labels" class="focus-total-progress-labels">
-              <span>Tiến độ tổng: 0p / 2h</span>
-              <span>0%</span>
-            </div>
-            <div class="focus-total-progress-bar-bg">
-              <div id="focus-total-progress-bar-fill" class="focus-total-progress-bar-fill"></div>
-            </div>
-          </div>
-
-          <!-- Controls -->
-          <div class="focus-actions-bar">
-            <button type="button" id="btn-focus-pause" class="btn-focus-action btn-primary" title="Tạm dừng / Tiếp tục">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="6" y="4" width="4" height="16"></rect>
-                <rect x="14" y="4" width="4" height="16"></rect>
-              </svg>
-              Tạm dừng
-            </button>
-            <button type="button" id="btn-focus-skip" class="btn-focus-action" title="Bỏ qua hiệp hiện tại">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="5 4 15 12 5 20 5 4"></polygon>
-                <line x1="19" y1="5" x2="19" y2="19"></line>
-              </svg>
-              Bỏ qua
-            </button>
-            <button type="button" id="btn-focus-reset" class="btn-focus-action btn-danger" title="Kết thúc phiên">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              </svg>
-              Kết thúc
-            </button>
-          </div>
-
-          <!-- Ambient Sound Bar -->
-          <div class="focus-sound-bar">
-            <span>Âm thanh nền:</span>
-            <div class="focus-sound-options">
-              <button type="button" class="focus-sound-chip active" data-sound="none">Tắt</button>
-              <button type="button" class="focus-sound-chip" data-sound="rain">🌧️ Mưa</button>
-              <button type="button" class="focus-sound-chip" data-sound="waves">🌊 Sóng</button>
-              <button type="button" class="focus-sound-chip" data-sound="ticking">⏱️ Tích tắc</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Completed Card -->
-        <div id="focus-completed-card" class="focus-completed-card">
-          <div class="focus-celebrate-icon">🎉</div>
-          <div class="focus-completed-title">Chúc Mừng Bạn!</div>
-          <p class="focus-completed-desc">
-            Bạn đã hoàn thành trọn vẹn toàn bộ thời gian làm việc mục tiêu đã đặt ra. Hãy dành thời gian thư giãn và nạp lại năng lượng nhé! ✨
-          </p>
-          <div class="focus-completed-actions" style="display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%;">
-            <button type="button" id="btn-focus-stop-alarm" class="btn-focus-stop-alarm" style="display: none;">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                <line x1="23" y1="9" x2="17" y2="15"></line>
-                <line x1="17" y1="9" x2="23" y2="15"></line>
-              </svg>
-              Tắt Âm Báo Hết Giờ
-            </button>
-            <button type="button" id="btn-focus-restart" class="btn-start-focus-session" style="max-width: 220px;">
-              Thiết Lập Phiên Mới
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Calculator Area -->
-      <div id="calculator-area" class="calculator-area">
-        <!-- LCD Display -->
-        <div class="calc-display-card">
-          <div id="calc-expression" class="calc-expression"></div>
-          <div id="calc-result" class="calc-result">0</div>
-        </div>
-
-        <!-- Quick Action Bar -->
-        <div class="calc-quick-actions">
-          <button type="button" id="btn-calc-history" class="calc-action-btn" title="Lịch sử tính toán">
-            <span>🕒</span> Lịch sử
+        <div class="rail-footer-group">
+          <button type="button" id="btn-toggle-style" class="rail-style-btn" data-tip="Glass · Đổi Minimal" title="Đổi phong cách: Glass / Minimal" aria-label="Đổi phong cách giao diện">GLS</button>
+          <button type="button" id="btn-toggle-theme" class="rail-util-btn btn-theme" data-tip="Chuyển sang Sáng" title="Chuyển giao diện sáng/tối" aria-label="Chuyển theme">
+            <svg id="theme-icon" class="ico ico-sm theme-ico"><use href="#tl-sun"></use></svg>
           </button>
-          <button type="button" id="btn-calc-copy" class="calc-action-btn" title="Sao chép kết quả">
-            <span>📋</span> Sao chép
-          </button>
-          <button type="button" id="btn-calc-to-todo" class="calc-action-btn" title="Tạo việc cần làm với số này">
-            <span>➕</span> Thêm Todo
-          </button>
-          <button type="button" id="btn-calc-to-note" class="calc-action-btn" title="Chèn vào trang ghi chú">
-            <span>📝</span> Dán Note
+          <button type="button" id="btn-pin-always-on-top" class="rail-util-btn btn-pin active" data-tip="Đang ghim nổi trên cùng" title="Ghim trên cùng" aria-label="Ghim trên cùng">
+            <svg class="ico ico-sm"><use href="#tl-pin"></use></svg>
+            <span class="pin-led" aria-hidden="true"></span>
           </button>
         </div>
+      </aside>
 
-        <!-- Keypad Grid -->
-        <div id="calc-keypad" class="calc-keypad">
-          <!-- Row 1 -->
-          <button type="button" class="calc-key key-fn" data-action="clear" title="Xóa tất cả (Esc)">C</button>
-          <button type="button" class="calc-key key-fn" data-action="backspace" title="Xóa ký tự cuối (Backspace)">⌫</button>
-          <button type="button" class="calc-key key-op" data-action="percent" title="Phần trăm (%)">%</button>
-          <button type="button" class="calc-key key-op" data-op="÷" title="Chia (/)">÷</button>
-
-          <!-- Row 2 -->
-          <button type="button" class="calc-key" data-num="7">7</button>
-          <button type="button" class="calc-key" data-num="8">8</button>
-          <button type="button" class="calc-key" data-num="9">9</button>
-          <button type="button" class="calc-key key-op" data-op="×" title="Nhân (*)">×</button>
-
-          <!-- Row 3 -->
-          <button type="button" class="calc-key" data-num="4">4</button>
-          <button type="button" class="calc-key" data-num="5">5</button>
-          <button type="button" class="calc-key" data-num="6">6</button>
-          <button type="button" class="calc-key key-op" data-op="-" title="Trừ (-)">-</button>
-
-          <!-- Row 4 -->
-          <button type="button" class="calc-key" data-num="1">1</button>
-          <button type="button" class="calc-key" data-num="2">2</button>
-          <button type="button" class="calc-key" data-num="3">3</button>
-          <button type="button" class="calc-key key-op" data-op="+" title="Cộng (+)">+</button>
-
-          <!-- Row 5 -->
-          <button type="button" class="calc-key key-fn" data-action="negate" title="Đổi dấu âm dương">±</button>
-          <button type="button" class="calc-key" data-num="0">0</button>
-          <button type="button" class="calc-key" data-action="decimal" title="Dấu thập phân (.)">.</button>
-          <button type="button" class="calc-key key-equals" data-action="equals" title="Bằng (= / Enter)">=</button>
-        </div>
-
-        <!-- Quick Tax & Discount Bar -->
-        <div class="calc-shortcuts-bar">
-          <button type="button" class="calc-shortcut-chip" data-calc-shortcut="1.08">+8% VAT</button>
-          <button type="button" class="calc-shortcut-chip" data-calc-shortcut="1.10">+10% VAT</button>
-          <button type="button" class="calc-shortcut-chip" data-calc-shortcut="0.90">-10% Giảm</button>
-          <button type="button" class="calc-shortcut-chip" data-calc-shortcut="0.80">-20% Giảm</button>
-        </div>
-
-        <!-- History Drawer -->
-        <div id="calc-history-drawer" class="calc-history-drawer">
-          <div class="calc-history-header">
-            <span class="calc-history-title">
-              <span>🕒</span> Lịch Sử Tính Toán
+      <!-- Concentric Floating Inner Workspace Sheet (15px Radius) -->
+      <div class="app-workspace-sheet">
+        <!-- Slim Auto-Update Banner (hidden until new release is found) -->
+        <div id="update-banner" class="update-banner" role="status" aria-live="polite">
+          <div class="update-banner-left">
+            <span class="update-banner-icon" aria-hidden="true">
+              <svg class="ico ico-sm"><use href="#tl-update"></use></svg>
             </span>
-            <div class="calc-history-actions">
-              <button type="button" id="btn-history-clear" class="btn-history-clear" title="Xóa toàn bộ lịch sử">Xóa hết</button>
-              <button type="button" id="btn-history-close" class="btn-history-close" title="Đóng">✕</button>
-            </div>
+            <span id="update-banner-text" class="update-banner-text">Có bản mới sẵn sàng cập nhật</span>
           </div>
-          <div id="calc-history-list" class="calc-history-list"></div>
-        </div>
-      </div>
-
-      <!-- Roadmap Read-Only Viewer Area -->
-      <div id="roadmap-viewer-area" class="roadmap-viewer-area" style="display: none;">
-        <!-- List View -->
-        <div id="roadmap-list-view" class="roadmap-list-view">
-          <div class="rm-viewer-header">
-            <div class="rm-viewer-heading">
-              <span class="rm-viewer-title">Lộ Trình</span>
-              <span id="roadmap-visible-count" class="rm-viewer-count">0</span>
-            </div>
-            <button type="button" id="btn-roadmap-open-studio" class="rm-studio-launch-btn" title="Mở cửa sổ lớn để tạo & chỉnh sửa Lộ trình">
-              <span>Mở trình sửa</span>
-              <span aria-hidden="true">↗</span>
-            </button>
-          </div>
-
-          <div id="roadmap-list-container" class="rm-list-container">
-            <!-- Dynamically populated visible roadmaps -->
-          </div>
-
-          <div id="roadmap-empty-state" class="rm-empty-state" style="display: none;">
-            <div class="rm-empty-icon">🗺️</div>
-            <div class="rm-empty-title">Chưa có lộ trình nào hiển thị</div>
-            <p class="rm-empty-subtitle">Hãy mở Trình sửa Lộ Trình để tạo sơ đồ khối hoặc timeline mới và bật hiển thị lên TodoLite.</p>
-            <button type="button" id="btn-roadmap-empty-studio" class="rm-studio-cta-btn">
-              Tạo & Quản lý Lộ trình ↗
+          <div class="update-banner-actions">
+            <button type="button" id="btn-update-banner-open" class="update-banner-cta">Cập nhật</button>
+            <button type="button" id="btn-update-banner-dismiss" class="update-banner-dismiss" title="Để sau" aria-label="Ẩn thông báo">
+              <svg class="ico ico-xs"><use href="#tl-close"></use></svg>
             </button>
           </div>
         </div>
 
-        <!-- Detail Read-Only View -->
-        <div id="roadmap-detail-view" class="roadmap-detail-view" style="display: none;">
-          <div class="rm-detail-toolbar">
-            <button type="button" id="btn-roadmap-back" class="rm-back-btn" title="Quay lại danh sách" aria-label="Quay lại">
-              ←
-            </button>
-            <div class="rm-detail-heading">
-              <span id="roadmap-detail-title" class="rm-detail-title"></span>
-              <span id="roadmap-detail-badge" class="rm-detail-kind-badge"></span>
+        <!-- Checklist Tab Navigation -->
+        <nav id="checklist-tab-nav" class="tab-navigation" aria-label="Danh sách tab công việc">
+          <div id="tabs-list" class="tabs-list"></div>
+          <button type="button" id="btn-add-tab" class="tab-add-btn" title="Thêm tab mới" aria-label="Thêm tab">
+            <svg class="ico ico-sm"><use href="#tl-plus"></use></svg>
+          </button>
+        </nav>
+
+        <!-- Note Tab Navigation -->
+        <nav id="note-tab-nav" class="tab-navigation note-tab-navigation" aria-label="Danh sách tab ghi chú">
+          <div id="note-tabs-list" class="tabs-list"></div>
+          <button type="button" id="btn-add-note-tab" class="tab-add-btn note-tab-add-btn" title="Thêm tab ghi chú mới" aria-label="Thêm tab ghi chú">
+            <svg class="ico ico-sm"><use href="#tl-plus"></use></svg>
+          </button>
+        </nav>
+
+        <!-- Main Workspace Container -->
+        <section class="notebook-container">
+          <!-- Compact Sub-Toolbar -->
+          <div class="sub-toolbar">
+            <div class="toolbar-left">
+              <span id="current-tab-title" class="toolbar-label">Công việc</span>
             </div>
-            <div class="rm-detail-actions">
-              <div class="rm-zoom-group" title="Thu phóng & căn vừa">
-                <button type="button" id="btn-rm-zoom-out" class="rm-zoom-btn" aria-label="Thu nhỏ">−</button>
-                <span id="rm-zoom-label" class="rm-zoom-label">100%</span>
-                <button type="button" id="btn-rm-zoom-in" class="rm-zoom-btn" aria-label="Phóng to">+</button>
-                <button type="button" id="btn-rm-fit" class="rm-zoom-btn" title="Căn vừa khung">⊡</button>
+            <div class="toolbar-right">
+              <div class="popover-wrapper" id="note-export-wrapper" style="display: none;">
+                <button type="button" id="btn-export-note" class="tool-icon-btn note-export-btn" title="Xuất ghi chú (.md / .txt)" aria-label="Xuất ghi chú">
+                  <svg class="ico ico-sm"><use href="#tl-export"></use></svg>
+                </button>
+                <div id="note-export-popover" class="note-popover note-export-popover">
+                  <div class="palette-title">Xuất Ghi Chú Đang Mở</div>
+                  <button type="button" class="note-export-option-btn" id="btn-export-md">
+                    <span class="export-opt-icon"><svg class="ico ico-sm"><use href="#tl-file-md"></use></svg></span>
+                    <div class="export-opt-text">
+                      <span class="export-opt-title">Markdown (.md)</span>
+                      <span class="export-opt-desc">Chuẩn đề mục, in đậm, danh sách</span>
+                    </div>
+                  </button>
+                  <button type="button" class="note-export-option-btn" id="btn-export-txt">
+                    <span class="export-opt-icon"><svg class="ico ico-sm"><use href="#tl-file-txt"></use></svg></span>
+                    <div class="export-opt-text">
+                      <span class="export-opt-title">Văn bản thuần (.txt)</span>
+                      <span class="export-opt-desc">Chuẩn UTF-8, mở trên mọi thiết bị</span>
+                    </div>
+                  </button>
+                </div>
               </div>
-              <button type="button" id="btn-roadmap-edit-current" class="rm-edit-mini-btn" title="Mở trong trình sửa lớn">
-                Sửa ↗
+
+              <button type="button" id="btn-tool-search" class="tool-icon-btn" title="Tìm kiếm (Ctrl+F)" aria-label="Tìm kiếm">
+                <svg class="ico ico-sm"><use href="#tl-search"></use></svg>
               </button>
             </div>
           </div>
 
-          <div class="rm-readonly-banner">
-            <span>👁️ Chế độ chỉ xem — Kéo nền để di chuyển, bấm vào khung/mốc để xem chi tiết</span>
-          </div>
+          <!-- Todo List Scroll View -->
+          <div class="todo-scroll-area">
+            <div id="todos-container" class="todos-container"></div>
 
-          <div id="roadmap-viewer-canvas" class="rm-viewer-canvas"></div>
-
-          <!-- Read-Only Item Detail Bottom Sheet -->
-          <div id="roadmap-detail-sheet" class="rm-detail-sheet" aria-hidden="true">
-            <div class="rm-sheet-header">
-              <div class="rm-sheet-title-wrap">
-                <span id="rm-sheet-color-dot" class="rm-sheet-color-dot"></span>
-                <h3 id="rm-sheet-title" class="rm-sheet-title"></h3>
+            <div id="empty-state" class="empty-state" style="display: none;">
+              <div class="empty-state-icon-wrapper">
+                <svg class="empty-state-icon ico"><use href="#tl-tasks"></use></svg>
               </div>
-              <button type="button" id="btn-rm-sheet-close" class="rm-sheet-close" title="Đóng">✕</button>
+              <div class="empty-state-title">Chưa có công việc nào</div>
+              <p class="empty-state-subtitle">Nhập việc cần làm vào ô bên dưới rồi nhấn Enter để bắt đầu.</p>
             </div>
-            <div class="rm-sheet-meta">
-              <span id="rm-sheet-status" class="rm-status-pill"></span>
-              <span id="rm-sheet-date" class="rm-sheet-date" style="display: none;"></span>
-            </div>
-            <p id="rm-sheet-desc" class="rm-sheet-desc"></p>
           </div>
-        </div>
-      </div>
 
-      <!-- Search Overlay Modal -->
-      <div id="search-overlay" class="search-overlay">
-        <div class="search-box">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="text" id="search-input" class="search-input" placeholder="Tìm kiếm việc cần làm trên tất cả các tab...">
-          <button id="btn-search-clear" class="search-clear-btn" title="Xóa nội dung" aria-label="Xóa nội dung">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
+          <!-- TakeNote Editor Area -->
+          <div id="note-editor-area" class="note-editor-area" style="display: none;">
+            <div class="note-toolbar" id="note-toolbar">
+              <div class="toolbar-group">
+                <button type="button" class="note-tool-btn" id="btn-note-undo" title="Hoàn tác (Ctrl+Z)" disabled>
+                  <svg class="ico ico-xs"><use href="#tl-undo"></use></svg>
+                </button>
+                <button type="button" class="note-tool-btn" id="btn-note-redo" title="Làm lại (Ctrl+Y)" disabled>
+                  <svg class="ico ico-xs"><use href="#tl-redo"></use></svg>
+                </button>
+              </div>
+
+              <div class="toolbar-divider"></div>
+
+              <div class="toolbar-group">
+                <button type="button" class="note-tool-btn" data-command="bold" title="In đậm (Ctrl+B)"><strong>B</strong></button>
+                <button type="button" class="note-tool-btn" data-command="italic" title="In nghiêng (Ctrl+I)"><em>I</em></button>
+                <button type="button" class="note-tool-btn" data-command="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button>
+                <button type="button" class="note-tool-btn" data-command="strikeThrough" title="Gạch ngang"><s>S</s></button>
+              </div>
+
+              <div class="toolbar-divider"></div>
+
+              <div class="toolbar-group">
+                <select id="note-heading-select" class="note-select" title="Định dạng tiêu đề">
+                  <option value="p">Văn bản</option>
+                  <option value="h1">Tiêu đề 1</option>
+                  <option value="h2">Tiêu đề 2</option>
+                  <option value="h3">Tiêu đề 3</option>
+                </select>
+                <select id="note-size-select" class="note-select" title="Cỡ chữ">
+                  <option value="3">Cỡ vừa</option>
+                  <option value="2">Cỡ nhỏ</option>
+                  <option value="4">Cỡ lớn</option>
+                  <option value="5">Rất lớn</option>
+                </select>
+              </div>
+
+              <div class="toolbar-divider"></div>
+
+              <div class="toolbar-group">
+                <div class="popover-wrapper">
+                  <button type="button" id="btn-note-color" class="note-tool-btn" title="Màu chữ">
+                    <span class="color-indicator-char">A</span>
+                    <span id="text-color-bar" class="color-bar"></span>
+                  </button>
+                  <div id="text-color-popover" class="note-popover color-palette">
+                    <div class="palette-title">Màu chữ</div>
+                    <div class="palette-grid">
+                      <button type="button" class="palette-swatch" data-color="inherit" style="background: var(--text-primary);" title="Mặc định"></button>
+                      <button type="button" class="palette-swatch" data-color="#ef4444" style="background: #ef4444;" title="Đỏ"></button>
+                      <button type="button" class="palette-swatch" data-color="#f97316" style="background: #f97316;" title="Cam"></button>
+                      <button type="button" class="palette-swatch" data-color="#eab308" style="background: #eab308;" title="Vàng"></button>
+                      <button type="button" class="palette-swatch" data-color="#22c55e" style="background: #22c55e;" title="Xanh lá"></button>
+                      <button type="button" class="palette-swatch" data-color="#06b6d4" style="background: #06b6d4;" title="Xanh lơ"></button>
+                      <button type="button" class="palette-swatch" data-color="#3b82f6" style="background: #3b82f6;" title="Xanh dương"></button>
+                      <button type="button" class="palette-swatch" data-color="#a855f7" style="background: #a855f7;" title="Tím"></button>
+                      <button type="button" class="palette-swatch" data-color="#ec4899" style="background: #ec4899;" title="Hồng"></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="popover-wrapper">
+                  <button type="button" id="btn-note-highlight" class="note-tool-btn" title="Bút dạ quang (Highlight)">
+                    <svg class="ico ico-xs"><use href="#tl-highlight"></use></svg>
+                    <span id="highlight-color-bar" class="color-bar"></span>
+                  </button>
+                  <div id="highlight-color-popover" class="note-popover color-palette">
+                    <div class="palette-title">Màu Highlight</div>
+                    <div class="palette-grid">
+                      <button type="button" class="palette-swatch" data-highlight="#fef08a" style="background: #fef08a;" title="Vàng"></button>
+                      <button type="button" class="palette-swatch" data-highlight="#bbf7d0" style="background: #bbf7d0;" title="Xanh lá"></button>
+                      <button type="button" class="palette-swatch" data-highlight="#bae6fd" style="background: #bae6fd;" title="Xanh mây"></button>
+                      <button type="button" class="palette-swatch" data-highlight="#fed7aa" style="background: #fed7aa;" title="Cam đào"></button>
+                      <button type="button" class="palette-swatch" data-highlight="#fbcfe8" style="background: #fbcfe8;" title="Hồng phấn"></button>
+                      <button type="button" class="palette-swatch" data-highlight="#e9d5ff" style="background: #e9d5ff;" title="Tím nhạt"></button>
+                      <button type="button" class="palette-swatch clear-highlight" data-highlight="transparent" title="Xóa Highlight">✕</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="toolbar-divider"></div>
+
+              <div class="toolbar-group">
+                <button type="button" class="note-tool-btn" data-command="insertUnorderedList" title="Danh sách chấm">
+                  <svg class="ico ico-xs"><use href="#tl-list-ul"></use></svg>
+                </button>
+                <button type="button" class="note-tool-btn" data-command="insertOrderedList" title="Danh sách số">
+                  <svg class="ico ico-xs"><use href="#tl-list-ol"></use></svg>
+                </button>
+
+                <!-- Emoji Insertion Picker (User content feature preserved) -->
+                <div class="popover-wrapper">
+                  <button type="button" id="btn-note-emoji" class="note-tool-btn" title="Chèn biểu tượng cảm xúc">
+                    <svg class="ico ico-xs"><use href="#tl-smile"></use></svg>
+                  </button>
+                  <div id="emoji-popover" class="note-popover emoji-palette">
+                    <div class="palette-title">Biểu tượng & Icon</div>
+                    <div class="emoji-grid" id="emoji-grid"></div>
+                  </div>
+                </div>
+
+                <button type="button" class="note-tool-btn" id="btn-note-hr" title="Đường kẻ phân cách">
+                  <svg class="ico ico-xs"><use href="#tl-minus"></use></svg>
+                </button>
+
+                <button type="button" class="note-tool-btn" data-command="removeFormat" title="Xóa định dạng">
+                  <svg class="ico ico-xs"><use href="#tl-clear-format"></use></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Find in Document Bar -->
+            <div id="note-find-bar" class="note-find-bar">
+              <svg class="note-find-icon ico ico-xs"><use href="#tl-search"></use></svg>
+              <input type="text" id="note-find-input" class="note-find-input" placeholder="Tìm trong ghi chú..." autocomplete="off" spellcheck="false">
+              <span id="note-find-count" class="note-find-count"></span>
+              <button type="button" id="note-find-prev" class="note-find-btn" title="Kết quả trước (Shift+Enter)">
+                <svg class="ico ico-xs"><use href="#tl-chevron-up"></use></svg>
+              </button>
+              <button type="button" id="note-find-next" class="note-find-btn" title="Kết quả tiếp (Enter)">
+                <svg class="ico ico-xs"><use href="#tl-chevron-down"></use></svg>
+              </button>
+              <button type="button" id="note-find-close" class="note-find-btn find-close-btn" title="Đóng tìm kiếm (Esc)">
+                <svg class="ico ico-xs"><use href="#tl-close"></use></svg>
+              </button>
+            </div>
+
+            <div class="note-editor-wrapper">
+              <div
+                id="note-editor"
+                class="note-editor"
+                contenteditable="true"
+                spellcheck="false"
+                data-placeholder="Bắt đầu viết ghi chú tại đây... (Hỗ trợ gõ tiếng Việt, định dạng, highlight)"
+              ></div>
+            </div>
+
+            <div class="note-statusbar">
+              <div class="note-status-info">
+                <span id="note-word-count">0 từ</span>
+                <span class="status-dot">·</span>
+                <span id="note-char-count">0 ký tự</span>
+              </div>
+              <div class="note-sync-indicator" id="note-sync-indicator">
+                <svg class="ico ico-xs"><use href="#tl-check"></use></svg>
+                <span id="note-sync-text">Đã lưu tự động</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Focus Session Area -->
+          <div id="focus-session-area" class="focus-session-area">
+            <div class="focus-top-header">
+              <div class="focus-heading-title">
+                <svg class="ico ico-md"><use href="#tl-focus"></use></svg>
+                <span>Phiên Tập Trung</span>
+              </div>
+              <span id="focus-today-badge" class="focus-today-badge">
+                <svg class="ico ico-xs"><use href="#tl-clock"></use></svg>
+                <span>Hôm nay: 0 phút</span>
+              </span>
+            </div>
+
+            <div id="focus-setup-card" class="focus-setup-card">
+              <div>
+                <div class="focus-group-label">
+                  <span style="display:inline-flex;align-items:center;gap:6px;"><svg class="ico ico-xs"><use href="#tl-clock"></use></svg>Tổng thời gian mục tiêu</span>
+                  <span class="sub-info">Cả buổi làm việc</span>
+                </div>
+                <div class="focus-chips-grid">
+                  <button type="button" class="focus-chip-btn" data-target-mins="60">1 Giờ</button>
+                  <button type="button" class="focus-chip-btn active" data-target-mins="120">2 Giờ</button>
+                  <button type="button" class="focus-chip-btn" data-target-mins="180">3 Giờ</button>
+                  <button type="button" class="focus-chip-btn" data-target-mins="240">4 Giờ</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="focus-group-label">
+                  <span style="display:inline-flex;align-items:center;gap:6px;"><svg class="ico ico-xs"><use href="#tl-focus"></use></svg>Thời lượng 1 hiệp tập trung</span>
+                  <span class="sub-info">Khoảng làm việc</span>
+                </div>
+                <div class="focus-chips-grid">
+                  <button type="button" class="focus-chip-btn active" data-work-mins="25">25 phút</button>
+                  <button type="button" class="focus-chip-btn" data-work-mins="45">45 phút</button>
+                  <button type="button" class="focus-chip-btn" data-work-mins="50">50 phút</button>
+                  <button type="button" class="focus-chip-btn" data-work-mins="60">60 phút</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="focus-group-label">
+                  <span style="display:inline-flex;align-items:center;gap:6px;"><svg class="ico ico-xs"><use href="#tl-pause"></use></svg>Thời gian giải lao</span>
+                  <span class="sub-info">Nghỉ giữa hiệp</span>
+                </div>
+                <div class="focus-chips-grid">
+                  <button type="button" class="focus-chip-btn active" data-break-mins="5">5 phút</button>
+                  <button type="button" class="focus-chip-btn" data-break-mins="10">10 phút</button>
+                  <button type="button" class="focus-chip-btn" data-break-mins="15">15 phút</button>
+                  <button type="button" class="focus-chip-btn" data-break-mins="20">20 phút</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="focus-group-label">
+                  <span style="display:inline-flex;align-items:center;gap:6px;"><svg class="ico ico-xs"><use href="#tl-pin"></use></svg>Gắn với công việc (Tùy chọn)</span>
+                </div>
+                <select id="focus-task-select" class="focus-task-select">
+                  <option value="">-- Không gắn công việc (Tự do) --</option>
+                </select>
+              </div>
+
+              <div class="focus-switch-row">
+                <label class="focus-switch-label" for="focus-auto-next-toggle">
+                  <input type="checkbox" id="focus-auto-next-toggle" class="focus-toggle-checkbox" checked>
+                  <span>Tự động chuyển tiếp hiệp sau giờ nghỉ</span>
+                </label>
+              </div>
+              <div class="focus-switch-row">
+                <label class="focus-switch-label" for="focus-sound-toggle">
+                  <input type="checkbox" id="focus-sound-toggle" class="focus-toggle-checkbox" checked>
+                  <span>Chuông âm thanh báo hiệu khi hết hiệp</span>
+                </label>
+              </div>
+
+              <button type="button" id="btn-start-focus" class="btn-start-focus-session btn-gloss tactile-sheen">
+                <svg class="ico ico-sm"><use href="#tl-play"></use></svg>
+                <span>Bắt Đầu Tập Trung Ngay</span>
+              </button>
+            </div>
+
+            <div id="focus-active-card" class="focus-active-card">
+              <div id="focus-status-badge" class="focus-status-badge is-work">
+                <span id="focus-status-badge-text">Hiệp 1 · Đang tập trung</span>
+              </div>
+
+              <div id="focus-linked-task-box" class="focus-linked-task-box" style="display: none;">
+                <input type="checkbox" id="focus-linked-task-check" class="focus-linked-task-check" title="Đánh dấu hoàn thành task này">
+                <span id="focus-linked-task-text" class="focus-linked-task-text"></span>
+              </div>
+
+              <div class="focus-circle-container">
+                <div class="focus-aura" aria-hidden="true"></div>
+                <svg class="focus-circle-svg" viewBox="0 0 190 190">
+                  <circle class="focus-circle-bg" cx="95" cy="95" r="85"></circle>
+                  <circle id="focus-circle-progress" class="focus-circle-progress" cx="95" cy="95" r="85"></circle>
+                </svg>
+                <div class="focus-timer-content">
+                  <span id="focus-time-digits" class="focus-time-digits">25:00</span>
+                  <span id="focus-time-sublabel" class="focus-time-sublabel">Hiệp tập trung</span>
+                </div>
+              </div>
+
+              <div class="focus-total-progress-wrap">
+                <div id="focus-total-progress-labels" class="focus-total-progress-labels">
+                  <span>Tiến độ tổng: 0p / 2h</span>
+                  <span>0%</span>
+                </div>
+                <div class="focus-total-progress-bar-bg">
+                  <div id="focus-total-progress-bar-fill" class="focus-total-progress-bar-fill"></div>
+                </div>
+              </div>
+
+              <div class="focus-actions-bar">
+                <button type="button" id="btn-focus-pause" class="btn-focus-action btn-primary btn-gloss" title="Tạm dừng / Tiếp tục">
+                  <svg class="ico ico-xs"><use href="#tl-pause"></use></svg>
+                  <span>Tạm dừng</span>
+                </button>
+                <button type="button" id="btn-focus-skip" class="btn-focus-action" title="Bỏ qua hiệp hiện tại">
+                  <svg class="ico ico-xs"><use href="#tl-skip"></use></svg>
+                  <span>Bỏ qua</span>
+                </button>
+                <button type="button" id="btn-focus-reset" class="btn-focus-action btn-danger" title="Kết thúc phiên">
+                  <svg class="ico ico-xs"><use href="#tl-stop"></use></svg>
+                  <span>Kết thúc</span>
+                </button>
+              </div>
+
+              <div class="focus-sound-bar">
+                <span>Âm thanh nền:</span>
+                <div class="focus-sound-options">
+                  <button type="button" class="focus-sound-chip active" data-sound="none">Tắt</button>
+                  <button type="button" class="focus-sound-chip" data-sound="rain">
+                    <svg class="ico ico-xs"><use href="#tl-rain"></use></svg>
+                    <span>Mưa</span>
+                  </button>
+                  <button type="button" class="focus-sound-chip" data-sound="waves">
+                    <svg class="ico ico-xs"><use href="#tl-waves"></use></svg>
+                    <span>Sóng</span>
+                  </button>
+                  <button type="button" class="focus-sound-chip" data-sound="ticking">
+                    <svg class="ico ico-xs"><use href="#tl-clock"></use></svg>
+                    <span>Tích tắc</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="focus-completed-card" class="focus-completed-card">
+              <div class="focus-celebrate-icon">
+                <svg class="ico ico-xl"><use href="#tl-sparkles"></use></svg>
+              </div>
+              <div class="focus-completed-title">Hoàn Thành Mục Tiêu</div>
+              <p class="focus-completed-desc">
+                Bạn đã hoàn tất trọn vẹn phiên làm việc đã đặt ra. Hãy nghỉ ngơi vài phút để nạp lại năng lượng.
+              </p>
+              <div class="focus-completed-actions" style="display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%;">
+                <button type="button" id="btn-focus-stop-alarm" class="btn-focus-stop-alarm" style="display: none;">
+                  <svg class="ico ico-sm"><use href="#tl-volume-off"></use></svg>
+                  <span>Tắt Âm Báo Hết Giờ</span>
+                </button>
+                <button type="button" id="btn-focus-restart" class="btn-start-focus-session btn-gloss" style="max-width: 220px;">
+                  Thiết Lập Phiên Mới
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Calculator Area -->
+          <div id="calculator-area" class="calculator-area">
+            <div class="calc-display-card">
+              <div id="calc-expression" class="calc-expression"></div>
+              <div id="calc-result" class="calc-result">0</div>
+            </div>
+
+            <div class="calc-quick-actions">
+              <button type="button" id="btn-calc-history" class="calc-action-btn" title="Lịch sử tính toán">
+                <svg class="ico ico-xs"><use href="#tl-history"></use></svg>
+                <span>Lịch sử</span>
+              </button>
+              <button type="button" id="btn-calc-copy" class="calc-action-btn" title="Sao chép kết quả">
+                <svg class="ico ico-xs"><use href="#tl-copy"></use></svg>
+                <span>Sao chép</span>
+              </button>
+              <button type="button" id="btn-calc-to-todo" class="calc-action-btn" title="Tạo việc cần làm với số này">
+                <svg class="ico ico-xs"><use href="#tl-plus"></use></svg>
+                <span>Thêm Todo</span>
+              </button>
+              <button type="button" id="btn-calc-to-note" class="calc-action-btn" title="Chèn vào trang ghi chú">
+                <svg class="ico ico-xs"><use href="#tl-notes"></use></svg>
+                <span>Dán Note</span>
+              </button>
+            </div>
+
+            <div id="calc-keypad" class="calc-keypad">
+              <button type="button" class="calc-key key-fn" data-action="clear" title="Xóa tất cả (Esc)">C</button>
+              <button type="button" class="calc-key key-fn" data-action="backspace" title="Xóa ký tự cuối (Backspace)">⌫</button>
+              <button type="button" class="calc-key key-op" data-action="percent" title="Phần trăm (%)">%</button>
+              <button type="button" class="calc-key key-op" data-op="÷" title="Chia (/)">÷</button>
+
+              <button type="button" class="calc-key" data-num="7">7</button>
+              <button type="button" class="calc-key" data-num="8">8</button>
+              <button type="button" class="calc-key" data-num="9">9</button>
+              <button type="button" class="calc-key key-op" data-op="×" title="Nhân (*)">×</button>
+
+              <button type="button" class="calc-key" data-num="4">4</button>
+              <button type="button" class="calc-key" data-num="5">5</button>
+              <button type="button" class="calc-key" data-num="6">6</button>
+              <button type="button" class="calc-key key-op" data-op="-" title="Trừ (-)">−</button>
+
+              <button type="button" class="calc-key" data-num="1">1</button>
+              <button type="button" class="calc-key" data-num="2">2</button>
+              <button type="button" class="calc-key" data-num="3">3</button>
+              <button type="button" class="calc-key key-op" data-op="+" title="Cộng (+)">+</button>
+
+              <button type="button" class="calc-key key-fn" data-action="negate" title="Đổi dấu âm dương">±</button>
+              <button type="button" class="calc-key" data-num="0">0</button>
+              <button type="button" class="calc-key" data-action="decimal" title="Dấu thập phân (.)">.</button>
+              <button type="button" class="calc-key key-equals btn-gloss" data-action="equals" title="Bằng (= / Enter)">=</button>
+            </div>
+
+            <div class="calc-shortcuts-bar">
+              <button type="button" class="calc-shortcut-chip" data-calc-shortcut="1.08">+8% VAT</button>
+              <button type="button" class="calc-shortcut-chip" data-calc-shortcut="1.10">+10% VAT</button>
+              <button type="button" class="calc-shortcut-chip" data-calc-shortcut="0.90">-10% Giảm</button>
+              <button type="button" class="calc-shortcut-chip" data-calc-shortcut="0.80">-20% Giảm</button>
+            </div>
+
+            <div id="calc-history-drawer" class="calc-history-drawer">
+              <div class="calc-history-header">
+                <span class="calc-history-title" style="display:inline-flex;align-items:center;gap:6px;">
+                  <svg class="ico ico-sm"><use href="#tl-history"></use></svg>
+                  <span>Lịch Sử Tính Toán</span>
+                </span>
+                <div class="calc-history-actions">
+                  <button type="button" id="btn-history-clear" class="btn-history-clear" title="Xóa toàn bộ lịch sử">Xóa hết</button>
+                  <button type="button" id="btn-history-close" class="btn-history-close" title="Đóng">
+                    <svg class="ico ico-xs"><use href="#tl-close"></use></svg>
+                  </button>
+                </div>
+              </div>
+              <div id="calc-history-list" class="calc-history-list"></div>
+            </div>
+          </div>
+
+          <!-- Roadmap Read-Only Viewer Area -->
+          <div id="roadmap-viewer-area" class="roadmap-viewer-area" style="display: none;">
+            <div id="roadmap-list-view" class="roadmap-list-view">
+              <div class="rm-viewer-header">
+                <div class="rm-viewer-heading">
+                  <span class="rm-viewer-title">Lộ Trình</span>
+                  <span id="roadmap-visible-count" class="rm-viewer-count">0</span>
+                </div>
+                <button type="button" id="btn-roadmap-open-studio" class="rm-studio-launch-btn" title="Mở cửa sổ lớn để tạo & chỉnh sửa Lộ trình">
+                  <span>Mở Studio</span>
+                  <svg class="ico ico-xs"><use href="#tl-external"></use></svg>
+                </button>
+              </div>
+
+              <div id="roadmap-list-container" class="rm-list-container"></div>
+
+              <div id="roadmap-empty-state" class="rm-empty-state" style="display: none;">
+                <div class="rm-empty-icon"><svg class="ico ico-xl"><use href="#tl-roadmap"></use></svg></div>
+                <div class="rm-empty-title">Chưa có lộ trình nào hiển thị</div>
+                <p class="rm-empty-subtitle">Hãy mở Lộ Trình Studio để tạo sơ đồ khối hoặc timeline mới và bật hiển thị lên TodoLite.</p>
+                <button type="button" id="btn-roadmap-empty-studio" class="rm-studio-cta-btn btn-gloss">
+                  <span>Tạo & Quản lý Lộ trình</span>
+                  <svg class="ico ico-xs"><use href="#tl-external"></use></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="roadmap-detail-view" class="roadmap-detail-view" style="display: none;">
+              <div class="rm-detail-toolbar">
+                <button type="button" id="btn-roadmap-back" class="rm-back-btn" title="Quay lại danh sách" aria-label="Quay lại">
+                  <svg class="ico ico-sm"><use href="#tl-arrow-left"></use></svg>
+                </button>
+                <div class="rm-detail-heading">
+                  <span id="roadmap-detail-title" class="rm-detail-title"></span>
+                  <span id="roadmap-detail-badge" class="rm-detail-kind-badge"></span>
+                </div>
+                <div class="rm-detail-actions">
+                  <div class="rm-zoom-group" title="Thu phóng & căn vừa">
+                    <button type="button" id="btn-rm-zoom-out" class="rm-zoom-btn" aria-label="Thu nhỏ">−</button>
+                    <span id="rm-zoom-label" class="rm-zoom-label">100%</span>
+                    <button type="button" id="btn-rm-zoom-in" class="rm-zoom-btn" aria-label="Phóng to">+</button>
+                    <button type="button" id="btn-rm-fit" class="rm-zoom-btn" title="Căn vừa khung">
+                      <svg class="ico ico-xs"><use href="#tl-zoom-fit"></use></svg>
+                    </button>
+                  </div>
+                  <button type="button" id="btn-roadmap-view-note" class="rm-note-mini-btn" title="Xem ghi chú tổng lộ trình" style="display: none;">
+                    <svg class="ico ico-xs"><use href="#tl-notes"></use></svg>
+                  </button>
+                  <button type="button" id="btn-roadmap-edit-current" class="rm-edit-mini-btn" title="Mở trong trình sửa lớn">
+                    <span>Sửa</span>
+                    <svg class="ico ico-xs"><use href="#tl-external"></use></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="rm-readonly-banner">
+                <svg class="ico ico-xs"><use href="#tl-eye"></use></svg>
+                <span>Chế độ chỉ xem — Kéo nền để di chuyển, bấm mục để xem chi tiết</span>
+              </div>
+
+              <div id="roadmap-viewer-canvas" class="rm-viewer-canvas"></div>
+
+              <div id="roadmap-detail-sheet" class="rm-detail-sheet" aria-hidden="true">
+                <div class="rm-sheet-header">
+                  <div class="rm-sheet-title-wrap">
+                    <span id="rm-sheet-color-dot" class="rm-sheet-color-dot"></span>
+                    <h3 id="rm-sheet-title" class="rm-sheet-title"></h3>
+                  </div>
+                  <button type="button" id="btn-rm-sheet-close" class="rm-sheet-close" title="Đóng">
+                    <svg class="ico ico-xs"><use href="#tl-close"></use></svg>
+                  </button>
+                </div>
+                <div class="rm-sheet-meta">
+                  <span id="rm-sheet-status" class="rm-status-pill"></span>
+                  <span id="rm-sheet-date" class="rm-sheet-date" style="display: none;"></span>
+                </div>
+                <p id="rm-sheet-desc" class="rm-sheet-desc"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cross-Tab Search Overlay -->
+          <div id="search-overlay" class="search-overlay">
+            <div class="search-box">
+              <svg class="search-icon ico"><use href="#tl-search"></use></svg>
+              <input type="text" id="search-input" class="search-input" placeholder="Tìm kiếm việc cần làm trên tất cả các tab...">
+              <button type="button" id="btn-search-clear" class="search-clear-btn" title="Xóa nội dung" aria-label="Xóa nội dung">
+                <svg class="ico ico-xs"><use href="#tl-close"></use></svg>
+              </button>
+              <button type="button" id="btn-search-close" class="search-close-btn" title="Đóng tìm kiếm (Esc)" aria-label="Đóng tìm kiếm">
+                <svg class="ico ico-xs"><use href="#tl-close"></use></svg>
+              </button>
+            </div>
+            <div id="search-results" class="search-results"></div>
+          </div>
+        </section>
+
+        <!-- Floating Pill Quick-Input Composer -->
+        <footer class="quick-input-bar">
+          <div class="input-wrapper">
+            <input
+              type="text"
+              id="todo-input"
+              class="todo-text-input"
+              placeholder="Thêm việc cần làm... (Enter để lưu)"
+              autocomplete="off"
+              maxlength="200"
+            />
+            <div class="input-controls">
+              <span id="char-counter" class="char-counter" title="Tối đa 200 ký tự">0/200</span>
+              <button type="button" id="btn-picker-priority" class="priority-picker-btn" title="Gán mức độ ưu tiên" aria-label="Mức độ ưu tiên">
+                <svg class="ico ico-sm"><use href="#tl-flag"></use></svg>
+              </button>
+              <button type="button" id="btn-picker-date" class="date-picker-btn" title="Đặt hạn chót" aria-label="Hạn chót">
+                <svg class="ico ico-sm"><use href="#tl-calendar"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" id="btn-add-todo" class="btn-add-todo btn-gloss tactile-sheen" title="Thêm việc cần làm" aria-label="Thêm việc">
+            <svg class="ico"><use href="#tl-plus"></use></svg>
           </button>
-          <button id="btn-search-close" class="search-close-btn" title="Đóng tìm kiếm (Esc)" aria-label="Đóng tìm kiếm">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-        <div id="search-results" class="search-results">
-          <!-- Dynamic Search Results -->
-        </div>
+        </footer>
       </div>
-    </section>
+    </div>
 
-    <!-- 4. Quick Input Footer -->
-    <footer class="quick-input-bar">
-      <div class="input-wrapper">
-        <input 
-          type="text" 
-          id="todo-input" 
-          class="todo-text-input" 
-          placeholder="Thêm việc cần làm mới... (tối đa 200 chữ)"
-          autocomplete="off"
-          maxlength="200"
-        />
-        <div class="input-controls">
-          <!-- Character Counter (Max 200 chars) -->
-          <span id="char-counter" class="char-counter" title="Tối đa 200 chữ">0/200</span>
-          <!-- Priority Picker Button -->
-          <button id="btn-picker-priority" class="priority-picker-btn" title="Gán mức độ ưu tiên" aria-label="Mức độ ưu tiên">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="12" cy="12" r="6"/>
-            </svg>
-          </button>
-          <!-- Date Picker Button -->
-          <button id="btn-picker-date" class="date-picker-btn" title="Đặt hạn chót" aria-label="Hạn chót">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Add Todo Button -->
-      <button id="btn-add-todo" class="btn-add-todo" title="Thêm việc cần làm" aria-label="Thêm việc">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-      </button>
-    </footer>
-
-    <!-- 5. Bottom Navigation & Quick Controls Bar -->
-    <nav id="app-bottom-bar" class="app-bottom-bar" aria-label="Thanh điều hướng và điều khiển nhanh">
-      <!-- Left: 4 Direct Page Tabs -->
-      <div class="bottom-nav-tabs" role="tablist">
-        <button type="button" class="bottom-tab-btn active" data-mode="checklist" title="Việc cần làm (Alt+1)" role="tab" aria-selected="true">
-          <span class="bottom-tab-icon">☑</span>
-          <span class="bottom-tab-label">Việc</span>
-        </button>
-        <button type="button" class="bottom-tab-btn" data-mode="note" title="Sổ tay ghi chú (Alt+2)" role="tab" aria-selected="false">
-          <span class="bottom-tab-icon">📝</span>
-          <span class="bottom-tab-label">Ghi chú</span>
-        </button>
-        <button type="button" class="bottom-tab-btn" data-mode="focus" title="Phiên tập trung (Alt+3)" role="tab" aria-selected="false">
-          <span class="bottom-tab-icon">⏱️</span>
-          <span class="bottom-tab-label">Focus</span>
-        </button>
-        <button type="button" class="bottom-tab-btn" data-mode="calculator" title="Máy tính bỏ túi (Alt+4)" role="tab" aria-selected="false">
-          <span class="bottom-tab-icon">🧮</span>
-          <span class="bottom-tab-label">Máy tính</span>
-        </button>
-      </div>
-
-      <!-- Right: Global Controls (Style Toggle, Theme Toggle, Pin Always on Top) -->
-      <div class="bottom-quick-actions">
-        <!-- Style Toggle (Glassmorphism / Minimalist) -->
-        <button type="button" id="btn-toggle-style" class="bottom-style-btn" title="Đổi phong cách: Glassmorphism / Minimalist" aria-label="Đổi phong cách giao diện">
-          Glass
-        </button>
-
-        <!-- Theme Toggle (Light / Dark) -->
-        <button type="button" id="btn-toggle-theme" class="bottom-icon-btn btn-theme" data-tooltip="Chuyển giao diện sáng/tối" aria-label="Chuyển theme">
-          <svg id="theme-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-        </button>
-
-        <!-- Always on Top (Pin) -->
-        <button type="button" id="btn-pin-always-on-top" class="bottom-icon-btn btn-pin active" data-tooltip="Ghim: Đang luôn hiển thị trên cùng" aria-label="Ghim trên cùng">
-          <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/>
-          </svg>
-        </button>
-      </div>
-    </nav>
-
-    <!-- 6. Deadline Picker Popover Modal -->
+    <!-- Deadline Picker Sheet -->
     <div id="deadline-popover-backdrop" class="deadline-popover-backdrop">
       <div class="deadline-popover" role="dialog" aria-modal="true" aria-label="Chọn hạn chót công việc">
         <div class="deadline-header">
           <span class="deadline-title">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-            Chọn Mốc Thời Gian Hạn Chót
+            <svg class="ico ico-sm"><use href="#tl-calendar"></use></svg>
+            <span>Chọn Mốc Thời Gian Hạn Chót</span>
           </span>
-          <button id="btn-close-deadline" class="deadline-close-btn" title="Đóng">
-            <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
+          <button type="button" id="btn-close-deadline" class="deadline-close-btn" title="Đóng">
+            <svg class="ico ico-xs"><use href="#tl-close"></use></svg>
           </button>
         </div>
 
-        <span class="deadline-presets-label">Mốc gợi ý nhanh:</span>
+        <span class="deadline-presets-label">Mốc gợi ý nhanh</span>
         <div class="deadline-presets-grid">
           <button type="button" class="preset-chip" data-preset="today-18">
-            <span>🕒 Hôm nay</span>
+            <span class="preset-chip-label"><svg class="ico ico-xs"><use href="#tl-clock"></use></svg>Hôm nay</span>
             <span class="preset-time">18:00</span>
           </button>
           <button type="button" class="preset-chip" data-preset="today-21">
-            <span>🌙 Tối nay</span>
+            <span class="preset-chip-label"><svg class="ico ico-xs"><use href="#tl-moon"></use></svg>Tối nay</span>
             <span class="preset-time">21:00</span>
           </button>
           <button type="button" class="preset-chip" data-preset="tomorrow-09">
-            <span>☀️ Sáng mai</span>
+            <span class="preset-chip-label"><svg class="ico ico-xs"><use href="#tl-sun"></use></svg>Sáng mai</span>
             <span class="preset-time">09:00</span>
           </button>
           <button type="button" class="preset-chip" data-preset="tomorrow-18">
-            <span>📅 Chiều mai</span>
+            <span class="preset-chip-label"><svg class="ico ico-xs"><use href="#tl-calendar"></use></svg>Chiều mai</span>
             <span class="preset-time">18:00</span>
           </button>
           <button type="button" class="preset-chip" data-preset="weekend">
-            <span>🗓️ Cuối tuần</span>
+            <span class="preset-chip-label"><svg class="ico ico-xs"><use href="#tl-calendar"></use></svg>Cuối tuần</span>
             <span class="preset-time">T7 18:00</span>
           </button>
           <button type="button" class="preset-chip" data-preset="next-week">
-            <span>📆 Đầu tuần tới</span>
+            <span class="preset-chip-label"><svg class="ico ico-xs"><use href="#tl-calendar"></use></svg>Đầu tuần tới</span>
             <span class="preset-time">T2 09:00</span>
           </button>
         </div>
 
         <div class="custom-datetime-section">
-          <span class="deadline-presets-label">Hoặc chọn ngày giờ cụ thể:</span>
+          <span class="deadline-presets-label">Hoặc chọn ngày giờ cụ thể</span>
           <div class="custom-datetime-inputs">
             <input type="date" id="deadline-date-input" class="custom-date-input" aria-label="Ngày hạn chót">
             <input type="time" id="deadline-time-input" class="custom-time-input" value="18:00" aria-label="Giờ hạn chót">
           </div>
         </div>
 
-        <!-- Validation Error Message Banner -->
         <div id="deadline-error" class="deadline-error-msg">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="8" x2="12" y2="12"></line>
-            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-          </svg>
-          <span id="deadline-error-text">Thời gian không hợp lệ hoặc đã qua! Vui lòng chọn mốc tương lai.</span>
+          <svg class="ico ico-xs"><use href="#tl-alert"></use></svg>
+          <span id="deadline-error-text">Thời gian không hợp lệ hoặc đã qua.</span>
         </div>
 
         <div class="deadline-actions">
           <button type="button" id="btn-clear-deadline" class="btn-clear-deadline">Xóa hạn chót</button>
-          <button type="button" id="btn-apply-deadline" class="btn-apply-deadline">Áp dụng</button>
+          <button type="button" id="btn-apply-deadline" class="btn-apply-deadline btn-gloss">Áp dụng</button>
         </div>
       </div>
     </div>
 
-    <!-- 6. User Guide Modal -->
+    <!-- User Guide Modal -->
     <div id="guide-modal-backdrop" class="guide-modal-backdrop">
       <div class="guide-modal" role="dialog" aria-modal="true" aria-label="Hướng dẫn sử dụng TodoLite">
         <div class="guide-modal-header">
           <div class="guide-modal-title">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path>
-              <path d="M6 6h10"></path>
-              <path d="M6 10h10"></path>
-            </svg>
-            Hướng Dẫn Sử Dụng TodoLite
+            <svg class="ico ico-sm"><use href="#tl-brand"></use></svg>
+            <span>Hướng Dẫn Sử Dụng TodoLite</span>
           </div>
-          <button id="btn-close-guide-header" class="deadline-close-btn" title="Đóng hướng dẫn">
-            <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
+          <button type="button" id="btn-close-guide-header" class="deadline-close-btn" title="Đóng hướng dẫn">
+            <svg class="ico ico-xs"><use href="#tl-close"></use></svg>
           </button>
         </div>
 
         <div class="guide-modal-body">
-          <!-- 1. Tabs -->
           <div class="guide-section">
-            <div class="guide-section-header">
-              📑 1. Quản lý Tab (Sổ tay chuyên mục)
-            </div>
+            <div class="guide-section-header"><svg class="ico ico-xs"><use href="#tl-layers"></use></svg>1. Quản lý Tab chuyên mục</div>
             <ul class="guide-section-list">
-              <li>• <strong>Thêm tab mới:</strong> Bấm nút <span class="guide-kbd">+</span> trên thanh tab (tối đa 4 tab độc lập cho mỗi chế độ).</li>
-              <li>• <strong>Đổi tên tab:</strong> Nhấp đúp chuột (<span class="guide-kbd">Double Click</span>) vào tên tab, gõ tên mới rồi bấm <span class="guide-kbd">Enter</span>.</li>
-              <li>• <strong>Đóng tab:</strong> Rê chuột vào tab và bấm nút <span class="guide-kbd">×</span> (khi có từ 2 tab trở lên, có hộp thoại xác nhận an toàn).</li>
-              <li>• <strong>Bộ đếm:</strong> Số màu xám trên tab hiển thị số việc cần làm chưa hoàn thành theo thời gian thực.</li>
+              <li>• <strong>Thêm tab:</strong> Bấm <span class="guide-kbd">+</span> trên thanh tab (tối đa 4 tab độc lập mỗi chế độ).</li>
+              <li>• <strong>Đổi tên:</strong> Nhấp đúp vào tên tab rồi nhấn <span class="guide-kbd">Enter</span>.</li>
+              <li>• <strong>Đóng tab:</strong> Rê chuột vào tab và bấm <span class="guide-kbd">×</span>.</li>
             </ul>
           </div>
 
-          <!-- 2. Drag and Drop -->
           <div class="guide-section">
-            <div class="guide-section-header">
-              ↕️ 2. Kéo Thả Sắp Xếp Công Việc (Drag & Drop)
-            </div>
+            <div class="guide-section-header"><svg class="ico ico-xs"><use href="#tl-tasks"></use></svg>2. Checklist & Kéo thả sắp xếp</div>
             <ul class="guide-section-list">
-              <li>• Nhấn giữ biểu tượng <span class="guide-kbd">⠿</span> (6 chấm) ở đầu mỗi task.</li>
-              <li>• Kéo lên hoặc kéo xuống đến vị trí mong muốn (vạch chỉ thị màu dạ quang định vị chính xác vị trí thả).</li>
-              <li>• Thứ tự mới được cập nhật tức thời và lưu tự động vào cơ sở dữ liệu SQLite.</li>
+              <li>• <strong>Thêm nhanh:</strong> Nhập nội dung (tối đa 200 ký tự), nhấn <span class="guide-kbd">Enter</span>.</li>
+              <li>• <strong>Sắp xếp:</strong> Nắm giữ biểu tượng 6 chấm đầu dòng khi rê chuột để kéo đổi vị trí hoặc thả sang tab khác.</li>
+              <li>• <strong>Sửa inline:</strong> Nhấp đúp vào nội dung việc cần làm để chỉnh sửa trực tiếp.</li>
             </ul>
           </div>
 
-          <!-- 3. Add & Edit -->
           <div class="guide-section">
-            <div class="guide-section-header">
-              ✍️ 3. Thêm & Chỉnh Sửa Công Việc
-            </div>
+            <div class="guide-section-header"><svg class="ico ico-xs"><use href="#tl-palette"></use></svg>3. Tùy biến màu sắc & Giao diện</div>
             <ul class="guide-section-list">
-              <li>• <strong>Thêm mới:</strong> Nhập vào ô cuối cửa sổ (tối đa 200 chữ có bộ đếm), bấm <span class="guide-kbd">Enter</span> hoặc nút <span class="guide-kbd">+</span> vàng cam.</li>
-              <li>• <strong>Sửa nội dung:</strong> Nhấp đúp chuột trực tiếp vào dòng chữ của task để sửa nhanh inline.</li>
-              <li>• <strong>Hoàn thành:</strong> Tích vào ô vuông bên trái task (dòng chữ sẽ gạch ngang và mờ dịu mắt).</li>
-              <li>• <strong>Xóa task:</strong> Rê chuột vào task và bấm icon thùng rác màu đỏ.</li>
+              <li>• Mở <strong>Cài đặt</strong> (<span class="guide-kbd">Ctrl + ,</span>) → <strong>Giao diện</strong> để đổi <strong>Màu nhấn</strong> (6 màu gợi ý hoặc chọn bất kỳ mã màu nào).</li>
+              <li>• Thanh dọc bên trái cho phép chuyển nhanh 5 chế độ, đổi <strong>GLS / MIN</strong>, <strong>Sáng / Tối</strong> và <strong>Ghim nổi</strong>.</li>
             </ul>
           </div>
 
-          <!-- 4. Priority & Deadline -->
           <div class="guide-section">
-            <div class="guide-section-header">
-              🎯 4. Mức Độ Ưu Tiên & Hạn Chót (Deadline)
-            </div>
+            <div class="guide-section-header"><svg class="ico ico-xs"><use href="#tl-notes"></use></svg>4. Ghi chú (TakeNote) & Focus & Máy tính</div>
             <ul class="guide-section-list">
-              <li>• <strong>Mức ưu tiên:</strong> Bấm nút chấm tròn để xoay vòng: Xám (None) ➔ Xanh (Low) ➔ Vàng (Medium) ➔ Đỏ (High).</li>
-              <li>• <strong>Hạn chót & Giờ cụ thể:</strong> Bấm icon <span class="guide-kbd">📅</span> Lịch để chọn mốc nhanh (Hôm nay 18h, Tối nay 21h, Ngày mai, Cuối tuần...) hoặc ngày & giờ chi tiết.</li>
-              <li>• <strong>Cảnh báo trực quan:</strong> Hệ thống tự động báo đỏ nếu quá hạn, vàng nếu đến hạn hôm nay, và ngăn chặn chọn thời gian đã qua.</li>
-            </ul>
-          </div>
-
-          <!-- 5. Search -->
-          <div class="guide-section">
-            <div class="guide-section-header">
-              🔍 5. Tìm Kiếm Siêu Tốc (Ctrl + F)
-            </div>
-            <ul class="guide-section-list">
-              <li>• Bấm icon kính lúp hoặc gõ phím tắt <span class="guide-kbd">Ctrl + F</span> để mở tìm kiếm.</li>
-              <li>• <strong>Ở chế độ Checklist:</strong> Tìm kiếm tức thì trên tất cả các tab theo nhóm chuyên mục rõ ràng. Nhấp vào kết quả để chuyển và cuộn ngay đến task đó.</li>
-              <li>• <strong>Ở chế độ TakeNote:</strong> Mở thanh tìm kiếm trong tài liệu (Find in Document) có đếm số kết quả, phím tắt <span class="guide-kbd">Enter</span> (Tiếp) và <span class="guide-kbd">Shift+Enter</span> (Trước).</li>
-            </ul>
-          </div>
-
-          <!-- 6. Pin & Theme & Data -->
-          <div class="guide-section">
-            <div class="guide-section-header">
-              📌 6. Luôn Nổi Trên Cùng, Giao Diện & Khay Hệ Thống
-            </div>
-            <ul class="guide-section-list">
-              <li>• <strong>Nút Ghim (Đỏ):</strong> Giúp cửa sổ TodoLite luôn nổi trên mọi ứng dụng khác (Always on Top).</li>
-              <li>• <strong>Đổi Theme:</strong> Bấm biểu tượng Mặt trời / Mặt trăng để đổi giao diện Sáng (Warm Paper) / Tối (Obsidian Dark).</li>
-              <li>• <strong>Đổi Phong cách:</strong> Bấm nút <span class="guide-kbd">Glass / Minimal</span> trên thanh tiêu đề để chuyển đổi giữa hiệu ứng kính mờ lung linh và phong cách tối giản thanh lịch.</li>
-              <li>• <strong>Khay hệ thống (System Tray):</strong> Thu nhỏ hoặc đóng sẽ ẩn app xuống khay taskbar. Nhấp vào icon để hiện nhanh, chuột phải để Ghim hoặc Thoát hoàn toàn.</li>
-              <li>• <strong>Lưu trữ dữ liệu:</strong> Toàn bộ task, tab và ghi chú được lưu trữ tự động vào cơ sở dữ liệu SQLite cục bộ trên máy, hoàn toàn an tâm không bao giờ lo mất dữ liệu.</li>
-            </ul>
-          </div>
-
-          <!-- 7. TakeNote -->
-          <div class="guide-section">
-            <div class="guide-section-header">
-              📝 7. Chế Độ Ghi Chú Thông Minh (TakeNote)
-            </div>
-            <ul class="guide-section-list">
-              <li>• <strong>Chuyển chế độ:</strong> Bấm nút <span class="guide-kbd">📝 Note</span> trên thanh điều hướng dưới cùng hoặc nhấn <span class="guide-kbd">Alt + 2</span>.</li>
-              <li>• <strong>Hệ thống Tab độc lập hoàn toàn:</strong> TakeNote có hệ thống Tab riêng biệt (tối đa 4 tab), thêm/xóa/sửa tab ở Note hoàn toàn không ảnh hưởng đến tab của CheckList.</li>
-              <li>• <strong>Soạn thảo phong phú:</strong> Hỗ trợ gõ tiếng Việt hoàn hảo, in đậm (Ctrl+B), in nghiêng (Ctrl+I), gạch chân (Ctrl+U), gạch ngang, đổi màu chữ, tô highlight dạ quang, đổi cỡ chữ, định dạng tiêu đề, chèn emoji và đường phân cách.</li>
-              <li>• <strong>Tìm kiếm thông minh:</strong> Nhấn <span class="guide-kbd">Ctrl + F</span> để mở thanh tìm kiếm inline với vạch sáng màu vàng nổi bật và bộ đếm kết quả.</li>
-              <li>• <strong>Lưu tự động & Xuất file:</strong> Tự động lưu mọi thay đổi sau khi ngừng gõ 0.3s kèm bộ đếm số từ/ký tự realtime; hỗ trợ xuất file Markdown (.md) hoặc Text (.txt) chuẩn UTF-8 BOM.</li>
-            </ul>
-          </div>
-
-          <!-- 8. Focus Session -->
-          <div class="guide-section">
-            <div class="guide-section-header">
-              ⏱️ 8. Phiên Làm Việc Tập Trung (Focus Session)
-            </div>
-            <ul class="guide-section-list">
-              <li>• <strong>Chu kỳ Pomodoro thông minh:</strong> Đặt tổng thời gian làm việc (1h, 2h, 3h, 4h), chia thành các hiệp tập trung (25p, 45p, 50p) xen kẽ các hiệp nghỉ giải lao (5p, 10p, 15p). Chuyển nhanh bằng <span class="guide-kbd">Alt + 3</span>.</li>
-              <li>• <strong>Đồng hồ đếm ngược SVG:</strong> Hiển thị thời gian còn lại trực quan, tiến độ tổng thể cả buổi làm việc và âm thanh chuông báo tinh tế khi chuyển hiệp.</li>
-              <li>• <strong>Gắn với công việc:</strong> Chọn một task từ danh sách việc cần làm để tập trung và tích hoàn thành ngay trên màn hình.</li>
-              <li>• <strong>Âm thanh nền thư giãn:</strong> Bật tiếng mưa rơi, sóng biển hoặc tiếng tích tắc đồng hồ nhẹ nhàng để tăng tối đa sự tập trung.</li>
-            </ul>
-          </div>
-
-          <!-- 9. Calculator -->
-          <div class="guide-section">
-            <div class="guide-section-header">
-              🧮 9. Máy Tính Bỏ Túi & Tiện Ích (Pocket Calculator)
-            </div>
-            <ul class="guide-section-list">
-              <li>• <strong>Tính toán chuẩn xác:</strong> Màn hình LCD 2 dòng hiển thị cả biểu thức và kết quả có phân cách hàng nghìn rõ ràng. Chuyển nhanh bằng <span class="guide-kbd">Alt + 4</span>.</li>
-              <li>• <strong>Hỗ trợ bàn phím đầy đủ:</strong> Gõ số và các phép tính trực tiếp từ bàn phím số (Numpad) hoặc bàn phím máy tính.</li>
-              <li>• <strong>Tính nhanh % Thuế / Giảm giá:</strong> Bấm nhanh các nút <span class="guide-kbd">+8% VAT</span>, <span class="guide-kbd">+10% VAT</span>, <span class="guide-kbd">-10%</span>, <span class="guide-kbd">-20%</span>.</li>
-              <li>• <strong>Liên kết công việc tiện lợi:</strong> 1 chạm sao chép kết quả, tạo ngay task việc cần làm hoặc chèn thẳng kết quả vào trang ghi chú.</li>
-              <li>• <strong>Lịch sử tính toán:</strong> Lưu lại các phép tính gần nhất, nhấp vào để lấy lại số bất cứ lúc nào.</li>
-            </ul>
-          </div>
-
-          <!-- 10. Settings & Backup -->
-          <div class="guide-section">
-            <div class="guide-section-header">
-              ⚙️ 10. Cài Đặt Hệ Thống & Sao Lưu Dữ Liệu (Settings & Backup)
-            </div>
-            <ul class="guide-section-list">
-              <li>• <strong>Mở cài đặt:</strong> Bấm icon bánh răng <span class="guide-kbd">⚙</span> trên thanh tiêu đề hoặc nhấn phím tắt <span class="guide-kbd">Ctrl + ,</span>.</li>
-              <li>• <strong>Phím tắt toàn cục (Global Hotkey):</strong> Nhấn tổ hợp phím <span class="guide-kbd">Ctrl + Alt + T</span> ở bất kỳ ứng dụng nào trên Windows để ẩn/hiện TodoLite tức thì.</li>
-              <li>• <strong>Tùy chọn tiện ích:</strong> Bật/tắt tự khởi động cùng Windows, tự thu nhỏ xuống khay hệ thống khi bấm nút đóng [X], hoặc bật/tắt hộp thoại xác nhận khi xóa task / đóng tab.</li>
-              <li>• <strong>Sao lưu dữ liệu an toàn:</strong> Bấm nút "Xuất bản sao lưu (JSON)" để lưu toàn bộ danh sách công việc, ghi chú và cấu hình vào một tệp tin an toàn.</li>
-              <li>• <strong>Khôi phục & Cài đặt lại:</strong> Nhập lại file JSON sao lưu bất cứ lúc nào để đồng bộ nguyên vẹn dữ liệu vào cơ sở dữ liệu SQLite; hoặc dùng nút Đặt lại toàn bộ để xóa sạch dữ liệu và khởi động lại TodoLite về trạng thái ban đầu.</li>
+              <li>• <span class="guide-kbd">Alt + 1</span> Việc cần làm · <span class="guide-kbd">Alt + 2</span> Ghi chú · <span class="guide-kbd">Alt + 3</span> Focus · <span class="guide-kbd">Alt + 4</span> Máy tính.</li>
+              <li>• <span class="guide-kbd">Ctrl + F</span> tìm kiếm xuyên tab (Checklist) hoặc trong văn bản (TakeNote).</li>
+              <li>• <span class="guide-kbd">Ctrl + Alt + T</span> ẩn/hiện TodoLite từ bất kỳ ứng dụng nào trên Windows.</li>
             </ul>
           </div>
         </div>
 
         <div class="guide-modal-footer">
-          <button id="btn-close-guide" class="btn-close-guide">Đã hiểu ✨</button>
+          <button type="button" id="btn-close-guide" class="btn-close-guide btn-gloss">Đã hiểu</button>
         </div>
       </div>
     </div>
 
-    <!-- 7. Tab Close Confirmation Modal (Checklist) -->
+    <!-- Tab Close Confirmation Modal (Checklist) -->
     <div id="tab-confirm-modal-backdrop" class="confirm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
       <div class="confirm-modal">
         <div class="confirm-modal-icon-badge">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-            <line x1="12" y1="9" x2="12" y2="13"></line>
-            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-          </svg>
+          <svg class="ico ico-lg"><use href="#tl-alert"></use></svg>
         </div>
         <h3 id="confirm-modal-title" class="confirm-modal-title">Xác nhận đóng tab</h3>
         <p class="confirm-modal-message">
-          Bạn có chắc đóng không, đóng lại thì bị xóa hết việc trong tab này
+          Khi đóng tab này, toàn bộ công việc bên trong sẽ bị xóa.
         </p>
         <div class="confirm-modal-tab-preview">
           Đang đóng tab: <strong id="confirm-tab-name">...</strong>
         </div>
         <div class="confirm-modal-actions">
-          <button id="btn-cancel-close-tab" class="btn-confirm-cancel">Hủy</button>
-          <button id="btn-confirm-close-tab" class="btn-confirm-delete">Đồng ý đóng</button>
+          <button type="button" id="btn-cancel-close-tab" class="btn-confirm-cancel">Hủy</button>
+          <button type="button" id="btn-confirm-close-tab" class="btn-confirm-delete">Đồng ý đóng</button>
         </div>
       </div>
     </div>
 
-    <!-- 7b. Note Tab Close Confirmation Modal -->
+    <!-- Note Tab Close Confirmation Modal -->
     <div id="note-tab-confirm-modal-backdrop" class="confirm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="note-confirm-modal-title">
       <div class="confirm-modal">
         <div class="confirm-modal-icon-badge">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-            <line x1="12" y1="9" x2="12" y2="13"></line>
-            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-          </svg>
+          <svg class="ico ico-lg"><use href="#tl-alert"></use></svg>
         </div>
         <h3 id="note-confirm-modal-title" class="confirm-modal-title">Xác nhận đóng tab ghi chú</h3>
         <p class="confirm-modal-message">
-          Bạn có chắc đóng không, đóng lại thì nội dung ghi chú trong tab này sẽ bị xóa
+          Nội dung ghi chú trong tab này sẽ bị xóa khi bạn đóng tab.
         </p>
         <div class="confirm-modal-tab-preview">
           Đang đóng tab: <strong id="note-confirm-tab-name">...</strong>
         </div>
         <div class="confirm-modal-actions">
-          <button id="btn-cancel-close-note-tab" class="btn-confirm-cancel">Hủy</button>
-          <button id="btn-confirm-close-note-tab" class="btn-confirm-delete">Đồng ý đóng</button>
+          <button type="button" id="btn-cancel-close-note-tab" class="btn-confirm-cancel">Hủy</button>
+          <button type="button" id="btn-confirm-close-note-tab" class="btn-confirm-delete">Đồng ý đóng</button>
         </div>
       </div>
     </div>
 
-    <!-- 7c. System Settings Modal -->
+    <!-- Aura Desktop Split-Sheet Settings Modal (With Live Accent Color Customization) -->
     <div id="settings-modal-backdrop" class="settings-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
       <div class="settings-modal">
-        <!-- Header -->
+        <!-- Left Vertical Navigation Sidebar -->
+        <nav class="settings-nav-bar" aria-label="Danh mục cài đặt">
+          <div class="settings-nav-caption">Cài đặt</div>
+          <button type="button" class="settings-nav-item active" data-tab="appearance">
+            <svg class="ico ico-sm"><use href="#tl-palette"></use></svg>
+            <span>Giao diện</span>
+          </button>
+          <button type="button" class="settings-nav-item" data-tab="window">
+            <svg class="ico ico-sm"><use href="#tl-window"></use></svg>
+            <span>Cửa sổ</span>
+          </button>
+          <button type="button" class="settings-nav-item" data-tab="focus">
+            <svg class="ico ico-sm"><use href="#tl-focus"></use></svg>
+            <span>Focus</span>
+          </button>
+          <button type="button" class="settings-nav-item" data-tab="note">
+            <svg class="ico ico-sm"><use href="#tl-notes"></use></svg>
+            <span>Ghi chú</span>
+          </button>
+          <button type="button" class="settings-nav-item" data-tab="data">
+            <svg class="ico ico-sm"><use href="#tl-data"></use></svg>
+            <span>Dữ liệu</span>
+          </button>
+          <button type="button" class="settings-nav-item" data-tab="about">
+            <svg class="ico ico-sm"><use href="#tl-kbd"></use></svg>
+            <span>Phím tắt</span>
+          </button>
+          <button type="button" class="settings-nav-item" data-tab="updates">
+            <svg class="ico ico-sm"><use href="#tl-update"></use></svg>
+            <span>Cập nhật</span>
+            <span id="settings-nav-update-dot" class="settings-nav-update-dot" aria-hidden="true"></span>
+          </button>
+        </nav>
+
+        <!-- Right Header -->
         <div class="settings-modal-header">
           <div class="settings-modal-title">
             <span class="settings-modal-title-icon">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
+              <svg class="ico ico-sm"><use href="#tl-settings"></use></svg>
             </span>
             <span id="settings-modal-title">Cài Đặt Hệ Thống</span>
           </div>
           <button type="button" id="btn-close-settings-header" class="settings-close-btn" aria-label="Đóng cài đặt" title="Đóng (Esc)">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
+            <svg class="ico ico-xs"><use href="#tl-close"></use></svg>
           </button>
         </div>
 
-        <!-- Nav Tabs Bar -->
-        <div class="settings-nav-bar">
-          <button type="button" class="settings-nav-item active" data-tab="appearance">🎨 Giao diện</button>
-          <button type="button" class="settings-nav-item" data-tab="window">🪟 Cửa sổ</button>
-          <button type="button" class="settings-nav-item" data-tab="focus">⏱️ Focus</button>
-          <button type="button" class="settings-nav-item" data-tab="note">📝 Ghi chú</button>
-          <button type="button" class="settings-nav-item" data-tab="data">💾 Dữ liệu</button>
-          <button type="button" class="settings-nav-item" data-tab="about">ℹ️ Phím tắt</button>
-        </div>
-
-        <!-- Body & Tab Panes -->
+        <!-- Right Body & Panes -->
         <div class="settings-modal-body">
           <!-- 1. Appearance Pane -->
           <div id="settings-tab-appearance" class="settings-tab-pane active">
             <div class="settings-section-card">
-              <div class="settings-section-title">🎨 Tùy Biến Giao Diện</div>
+              <div class="settings-section-title">Tùy biến giao diện</div>
+
+              <!-- NEW: Live Accent Color Customization -->
+              <div class="setting-row setting-row-stack">
+                <div class="setting-info">
+                  <span class="setting-label">Màu nhấn hệ thống (Accent)</span>
+                  <span class="setting-desc">Đồng bộ tức thì cho cửa sổ chính & Lộ Trình Studio</span>
+                </div>
+                <div class="setting-accent-controls">
+                  <div class="setting-accent-swatches" role="group" aria-label="Chọn màu nhấn gợi ý">
+                    <button type="button" class="setting-accent-swatch active" data-accent-key="sapphire" style="background:#4F8BFF;--swatch-ring:#4F8BFF;" title="Sapphire Blue" aria-label="Sapphire Blue"></button>
+                    <button type="button" class="setting-accent-swatch" data-accent-key="emerald" style="background:#2FB88A;--swatch-ring:#2FB88A;" title="Emerald Green" aria-label="Emerald Green"></button>
+                    <button type="button" class="setting-accent-swatch" data-accent-key="amber" style="background:#E5953B;--swatch-ring:#E5953B;" title="Warm Amber" aria-label="Warm Amber"></button>
+                    <button type="button" class="setting-accent-swatch" data-accent-key="rose" style="background:#E66480;--swatch-ring:#E66480;" title="Soft Rose" aria-label="Soft Rose"></button>
+                    <button type="button" class="setting-accent-swatch" data-accent-key="iris" style="background:#8B7CF6;--swatch-ring:#8B7CF6;" title="Iris Violet" aria-label="Iris Violet"></button>
+                    <button type="button" class="setting-accent-swatch" data-accent-key="graphite" style="background:#94A3B8;--swatch-ring:#94A3B8;" title="Neutral Graphite" aria-label="Neutral Graphite"></button>
+                  </div>
+                  <label class="setting-accent-custom-wrap" for="setting-accent-custom" title="Chọn mã màu tùy chỉnh">
+                    <input type="color" id="setting-accent-custom" class="setting-accent-custom-input" value="#4F8BFF" aria-label="Màu nhấn tùy chỉnh">
+                    <span id="setting-accent-hex" class="setting-accent-hex">#4F8BFF</span>
+                  </label>
+                </div>
+              </div>
+
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Chủ đề màu sắc (Theme)</span>
-                  <span class="setting-desc">Tông màu Sáng ấm áp hoặc Tối Obsidian sâu</span>
+                  <span class="setting-label">Chủ đề sáng / tối</span>
+                  <span class="setting-desc">Pearl Light hoặc Smoked Obsidian</span>
                 </div>
                 <select id="setting-theme" class="setting-select">
-                  <option value="light">☀️ Sáng (Warm Light)</option>
-                  <option value="dark">🌙 Tối (Obsidian Dark)</option>
+                  <option value="dark">Tối (Obsidian)</option>
+                  <option value="light">Sáng (Pearl Satin)</option>
                 </select>
               </div>
+
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Phong cách thiết kế (Style)</span>
-                  <span class="setting-desc">Kính mờ bóng bẩy hoặc Tối giản phẳng</span>
+                  <span class="setting-label">Chất liệu bề mặt</span>
+                  <span class="setting-desc">Kính mờ hoặc phẳng đặc</span>
                 </div>
                 <select id="setting-style" class="setting-select">
-                  <option value="glass">✨ Kính mờ (Glassmorphism)</option>
-                  <option value="minimal">📄 Tối giản (Minimalist Flat)</option>
+                  <option value="glass">Kính mờ (Glass)</option>
+                  <option value="minimal">Tối giản (Minimal)</option>
                 </select>
               </div>
+
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Cỡ chữ hiển thị (Font Size)</span>
-                  <span class="setting-desc">Điều chỉnh kích thước phông chữ toàn app</span>
+                  <span class="setting-label">Cỡ chữ hiển thị</span>
+                  <span class="setting-desc">Điều chỉnh toàn ứng dụng</span>
                 </div>
                 <select id="setting-font-size" class="setting-select">
                   <option value="small">Nhỏ (11.5px)</option>
-                  <option value="normal" selected>Vừa - Chuẩn (12.5px)</option>
+                  <option value="normal" selected>Chuẩn (12.5px)</option>
                   <option value="large">Lớn (14px)</option>
                 </select>
-              </div>
-              <div class="setting-row">
-                <div class="setting-info">
-                  <span class="setting-label">Hiệu ứng mờ nền kính (Backdrop Blur)</span>
-                  <span class="setting-desc">Tắt hiệu ứng kính mờ để tăng tối đa tốc độ máy yếu</span>
-                </div>
-                <label class="setting-switch" for="setting-glass-blur">
-                  <input type="checkbox" id="setting-glass-blur" checked>
-                  <span class="setting-switch-slider"></span>
-                </label>
               </div>
             </div>
           </div>
@@ -1218,11 +974,11 @@
           <!-- 2. Window & Behavior Pane -->
           <div id="settings-tab-window" class="settings-tab-pane">
             <div class="settings-section-card">
-              <div class="settings-section-title">🪟 Cửa Sổ & Hành Vi</div>
+              <div class="settings-section-title">Cửa sổ & Hành vi</div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Luôn hiển thị trên cùng (Always on top)</span>
-                  <span class="setting-desc">Cửa sổ không bị che lấp bởi các ứng dụng khác</span>
+                  <span class="setting-label">Luôn nổi trên cùng</span>
+                  <span class="setting-desc">Giữ TodoLite phía trên ứng dụng khác</span>
                 </div>
                 <label class="setting-switch" for="setting-always-on-top">
                   <input type="checkbox" id="setting-always-on-top" checked>
@@ -1231,8 +987,8 @@
               </div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Tự động khởi động cùng Windows</span>
-                  <span class="setting-desc">Tự động bật TodoLite khi khởi động máy tính</span>
+                  <span class="setting-label">Khởi động cùng Windows</span>
+                  <span class="setting-desc">Tự chạy ẩn dưới khay hệ thống</span>
                 </div>
                 <label class="setting-switch" for="setting-auto-start">
                   <input type="checkbox" id="setting-auto-start">
@@ -1241,18 +997,18 @@
               </div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Hành vi nút Đóng (✕)</span>
-                  <span class="setting-desc">Hành động khi nhấn nút tắt ở góc phải cửa sổ</span>
+                  <span class="setting-label">Hành vi nút Đóng</span>
+                  <span class="setting-desc">Khi bấm nút × ở góc phải</span>
                 </div>
                 <select id="setting-close-action" class="setting-select">
-                  <option value="tray" selected>Ẩn xuống khay hệ thống (Tray)</option>
-                  <option value="exit">Thoát hoàn toàn ứng dụng</option>
+                  <option value="tray" selected>Ẩn xuống Tray</option>
+                  <option value="exit">Thoát ứng dụng</option>
                 </select>
               </div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Hộp thoại xác nhận khi xóa</span>
-                  <span class="setting-desc">Hiện thông báo cảnh báo trước khi xóa việc hoặc tab</span>
+                  <span class="setting-label">Xác nhận khi xóa</span>
+                  <span class="setting-desc">Hỏi lại trước khi xóa việc hoặc tab</span>
                 </div>
                 <label class="setting-switch" for="setting-confirm-delete">
                   <input type="checkbox" id="setting-confirm-delete" checked>
@@ -1265,26 +1021,26 @@
           <!-- 3. Focus Session Pane -->
           <div id="settings-tab-focus" class="settings-tab-pane">
             <div class="settings-section-card">
-              <div class="settings-section-title">⏱️ Phiên Tập Trung (Pomodoro)</div>
+              <div class="settings-section-title">Phiên tập trung</div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Thời gian hiệp tập trung mặc định</span>
+                  <span class="setting-label">Hiệp tập trung mặc định</span>
                   <span class="setting-desc">Thời lượng 1 hiệp làm việc</span>
                 </div>
                 <select id="setting-focus-work" class="setting-select">
                   <option value="15">15 phút</option>
                   <option value="20">20 phút</option>
-                  <option value="25" selected>25 phút (Chuẩn Pomodoro)</option>
+                  <option value="25" selected>25 phút</option>
                   <option value="30">30 phút</option>
                   <option value="45">45 phút</option>
                   <option value="50">50 phút</option>
-                  <option value="60">60 phút (1 Giờ)</option>
+                  <option value="60">60 phút</option>
                 </select>
               </div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Thời gian giải lao mặc định</span>
-                  <span class="setting-desc">Nghỉ ngơi nạp năng lượng giữa hiệp</span>
+                  <span class="setting-label">Thời gian giải lao</span>
+                  <span class="setting-desc">Nghỉ giữa hiệp</span>
                 </div>
                 <select id="setting-focus-break" class="setting-select">
                   <option value="3">3 phút</option>
@@ -1296,8 +1052,8 @@
               </div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Tự động chuyển tiếp hiệp sau giờ nghỉ</span>
-                  <span class="setting-desc">Tự khởi động hiệp mới không cần bấm nút</span>
+                  <span class="setting-label">Tự động qua hiệp mới</span>
+                  <span class="setting-desc">Sau khi kết thúc giờ nghỉ</span>
                 </div>
                 <label class="setting-switch" for="setting-focus-auto-next">
                   <input type="checkbox" id="setting-focus-auto-next" checked>
@@ -1306,8 +1062,8 @@
               </div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Chuông báo âm thanh</span>
-                  <span class="setting-desc">Phát chuông tinh tế khi chuyển đổi hiệp làm/nghỉ</span>
+                  <span class="setting-label">Chuông báo hết hiệp</span>
+                  <span class="setting-desc">Phát âm báo nhẹ khi đổi hiệp</span>
                 </div>
                 <label class="setting-switch" for="setting-focus-sound">
                   <input type="checkbox" id="setting-focus-sound" checked>
@@ -1316,14 +1072,14 @@
               </div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Âm thanh nền mặc định</span>
-                  <span class="setting-desc">Tiếng động thư giãn tăng độ tập trung</span>
+                  <span class="setting-label">Âm thanh nền</span>
+                  <span class="setting-desc">Mặc định khi bắt đầu Focus</span>
                 </div>
                 <select id="setting-focus-ambient" class="setting-select">
-                  <option value="none" selected>Tắt âm thanh nền</option>
-                  <option value="rain">🌧️ Tiếng mưa rơi</option>
-                  <option value="waves">🌊 Tiếng sóng biển</option>
-                  <option value="ticking">⏱️ Tiếng tích tắc đồng hồ</option>
+                  <option value="none" selected>Tắt</option>
+                  <option value="rain">Tiếng mưa rơi</option>
+                  <option value="waves">Tiếng sóng biển</option>
+                  <option value="ticking">Tiếng tích tắc</option>
                 </select>
               </div>
             </div>
@@ -1332,22 +1088,22 @@
           <!-- 4. TakeNote Pane -->
           <div id="settings-tab-note" class="settings-tab-pane">
             <div class="settings-section-card">
-              <div class="settings-section-title">📝 Sổ Tay Ghi Chú (TakeNote)</div>
+              <div class="settings-section-title">Sổ tay ghi chú</div>
               <div class="setting-row">
                 <div class="setting-info">
                   <span class="setting-label">Phông chữ soạn thảo</span>
-                  <span class="setting-desc">Kiểu chữ hiển thị trong khung ghi chú</span>
+                  <span class="setting-desc">Hiển thị trong khung ghi chú</span>
                 </div>
                 <select id="setting-note-font" class="setting-select">
-                  <option value="sans" selected>Không chân hiện đại (Inter / Segoe UI)</option>
-                  <option value="mono">Đơn khoảng lập trình (Cascadia / Consolas)</option>
-                  <option value="serif">Có chân cổ điển (Georgia / Serif)</option>
+                  <option value="sans" selected>Không chân (Be Vietnam Pro)</option>
+                  <option value="mono">Mono (IBM Plex Mono)</option>
+                  <option value="serif">Có chân (Georgia)</option>
                 </select>
               </div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Thống kê số từ & ký tự</span>
-                  <span class="setting-desc">Hiển thị số lượng từ và ký tự dưới góc ghi chú</span>
+                  <span class="setting-label">Đếm số từ & ký tự</span>
+                  <span class="setting-desc">Hiện ở thanh trạng thái cuối ghi chú</span>
                 </div>
                 <label class="setting-switch" for="setting-note-show-stats">
                   <input type="checkbox" id="setting-note-show-stats" checked>
@@ -1360,13 +1116,13 @@
           <!-- 5. Data & Storage Pane -->
           <div id="settings-tab-data" class="settings-tab-pane">
             <div class="settings-section-card">
-              <div class="settings-section-title">💾 Dữ Liệu & Sao Lưu Cục Bộ</div>
+              <div class="settings-section-title">Dữ liệu & Sao lưu</div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Thống kê dữ liệu hiện tại</span>
-                  <span class="setting-desc">Được lưu an toàn trong SQLite cục bộ</span>
+                  <span class="setting-label">Thống kê SQLite</span>
+                  <span class="setting-desc">Lưu trữ cục bộ 100%</span>
                 </div>
-                <div style="display:flex; gap:6px;">
+                <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
                   <span id="settings-stat-todos" class="settings-stats-badge">0 mục</span>
                   <span id="settings-stat-tabs" class="settings-stats-badge">0 tab</span>
                   <span id="settings-stat-notes" class="settings-stats-badge">0 note</span>
@@ -1374,119 +1130,238 @@
               </div>
               <div class="setting-row setting-path-row">
                 <div class="setting-info">
-                  <span class="setting-label">Đường dẫn thư mục xuất tệp (Export Path)</span>
-                  <span class="setting-desc">Nơi lưu file xuất từ trang Note (.md, .txt) và file sao lưu (.json)</span>
+                  <span class="setting-label">Thư mục xuất tệp</span>
+                  <span class="setting-desc">Lưu file .md, .txt và bản sao lưu .json</span>
                 </div>
                 <div class="setting-path-controls">
-                  <input type="text" id="setting-export-path" class="setting-path-input" placeholder="Đang tải đường dẫn..." spellcheck="false" title="Nhập hoặc dán đường dẫn thư mục">
-                  <button type="button" id="btn-browse-export-path" class="settings-action-btn path-action-btn" title="Chọn thư mục lưu trữ qua cửa sổ Windows">
-                    📂 Chọn
+                  <input type="text" id="setting-export-path" class="setting-path-input" placeholder="Đang tải đường dẫn..." spellcheck="false">
+                  <button type="button" id="btn-browse-export-path" class="settings-action-btn path-action-btn" title="Chọn thư mục">
+                    <svg class="ico ico-xs"><use href="#tl-folder"></use></svg>
                   </button>
-                  <button type="button" id="btn-open-export-folder" class="settings-action-btn path-action-btn" title="Mở thư mục này trong Windows Explorer">
-                    ↗ Mở
+                  <button type="button" id="btn-open-export-folder" class="settings-action-btn path-action-btn" title="Mở trong Explorer">
+                    <svg class="ico ico-xs"><use href="#tl-external"></use></svg>
                   </button>
                 </div>
               </div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Xuất file sao lưu (Backup)</span>
-                  <span class="setting-desc">Tải file .json lưu trữ toàn bộ dữ liệu</span>
+                  <span class="setting-label">Xuất sao lưu</span>
+                  <span class="setting-desc">Tệp JSON toàn bộ dữ liệu</span>
                 </div>
                 <button type="button" id="btn-export-backup" class="settings-action-btn">
-                  📥 Xuất Sao Lưu (.json)
+                  <svg class="ico ico-xs"><use href="#tl-export"></use></svg>
+                  <span>Xuất .json</span>
                 </button>
               </div>
               <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label">Phục hồi dữ liệu (Restore)</span>
-                  <span class="setting-desc">Nạp dữ liệu từ file sao lưu đã lưu trước đó</span>
+                  <span class="setting-label">Phục hồi dữ liệu</span>
+                  <span class="setting-desc">Nạp từ bản sao lưu JSON</span>
                 </div>
                 <div>
                   <input type="file" id="setting-import-file" accept=".json" style="display:none;">
                   <button type="button" id="btn-import-backup" class="settings-action-btn">
-                    📤 Nạp File Sao Lưu
+                    <svg class="ico ico-xs"><use href="#tl-import"></use></svg>
+                    <span>Nạp file</span>
                   </button>
                 </div>
               </div>
-              <div class="setting-row" style="margin-top:6px; padding-top:10px; border-top:1px dashed var(--border-color-subtle);">
+              <div class="setting-row">
                 <div class="setting-info">
-                  <span class="setting-label" style="color:#f43f5e;">Đặt lại ứng dụng (Reset All)</span>
-                  <span class="setting-desc">Xóa sạch toàn bộ dữ liệu về trạng thái ban đầu</span>
+                  <span class="setting-label" style="color:var(--priority-high);">Đặt lại dữ liệu</span>
+                  <span class="setting-desc">Xóa toàn bộ về mặc định</span>
                 </div>
                 <button type="button" id="btn-reset-all-data" class="settings-action-btn btn-danger">
-                  🗑️ Xóa Toàn Bộ
+                  <svg class="ico ico-xs"><use href="#tl-trash"></use></svg>
+                  <span>Xóa hết</span>
                 </button>
               </div>
             </div>
           </div>
 
-          <!-- 6. About & Shortcuts Pane -->
+          <!-- 6. Shortcuts Pane -->
           <div id="settings-tab-about" class="settings-tab-pane">
             <div class="settings-section-card">
               <div class="settings-shortcuts-header">
-                <div class="settings-section-title">⌨️ Phím Tắt Nhanh Hệ Thống</div>
-                <button type="button" id="btn-reset-shortcuts" class="btn-reset-shortcuts" title="Khôi phục toàn bộ phím tắt về mặc định">
-                  ↺ Đặt lại mặc định
+                <div class="settings-section-title" style="margin-bottom:0;">Phím tắt hệ thống</div>
+                <button type="button" id="btn-reset-shortcuts" class="btn-reset-shortcuts" title="Khôi phục mặc định">
+                  <svg class="ico ico-xs"><use href="#tl-reset"></use></svg>
+                  <span>Mặc định</span>
                 </button>
               </div>
               <p class="settings-shortcuts-guide">
-                Nhấp vào ô phím tắt bất kỳ để tùy chỉnh lại theo ý bạn (nhấn Escape để hủy).
+                Bấm vào ô phím tắt để đổi theo ý muốn (nhấn Esc để hủy).
               </p>
-              <div id="settings-shortcuts-list" class="settings-shortcuts-list">
-                <!-- Dynamically rendered interactive shortcut rows -->
-              </div>
-              <div class="settings-shortcut-item" style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border-color-subtle); opacity: 0.75;">
-                <span style="font-size: 11px;">Định dạng văn bản ghi chú</span>
+              <div id="settings-shortcuts-list" class="settings-shortcuts-list"></div>
+              <div class="settings-shortcut-item" style="margin-top:6px; opacity:0.75;">
+                <span class="settings-shortcut-name">Định dạng ghi chú</span>
                 <span class="settings-kbd static">Ctrl + B / I / U</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7. Updates Pane -->
+          <div id="settings-tab-updates" class="settings-tab-pane">
+            <div class="settings-section-card">
+              <div class="settings-section-title">Cập nhật từ GitHub</div>
+
+              <div class="update-hero-card">
+                <div class="update-hero-top">
+                  <div class="update-version-block">
+                    <span class="update-version-kicker">Phiên bản hiện tại</span>
+                    <span id="update-current-version" class="update-current-version">v4.0.0</span>
+                  </div>
+                  <span id="update-status-pill" class="update-status-pill">Sẵn sàng</span>
+                </div>
+                <p id="update-status-detail" class="update-status-detail">
+                  Tự động dò bản mới từ GitHub Releases sau khi mở app.
+                </p>
+                <div class="update-security-chip">
+                  <svg class="ico ico-xs"><use href="#tl-shield-check"></use></svg>
+                  <span>Bắt buộc xác thực SHA-256 trước khi ghi đè</span>
+                </div>
+                <div class="update-hero-actions">
+                  <button type="button" id="btn-check-updates-now" class="settings-action-btn">
+                    <svg class="ico ico-xs"><use href="#tl-update"></use></svg>
+                    <span>Kiểm tra ngay</span>
+                  </button>
+                  <button type="button" id="btn-open-update-modal-from-settings" class="settings-action-btn update-primary-inline-btn" style="display: none;">
+                    <svg class="ico ico-xs"><use href="#tl-download"></use></svg>
+                    <span>Cập nhật ngay</span>
+                  </button>
+                  <button type="button" id="btn-open-github-releases" class="settings-action-btn" title="Mở trang Releases trên GitHub">
+                    <svg class="ico ico-xs"><use href="#tl-external"></use></svg>
+                    <span>GitHub</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="setting-row" style="margin-top: 6px;">
+                <div class="setting-info">
+                  <span class="setting-label">Tự động kiểm tra cập nhật</span>
+                  <span class="setting-desc">Dò bản phát hành mới khi mở app &amp; mỗi 6 giờ</span>
+                </div>
+                <label class="setting-switch" for="setting-auto-check-updates">
+                  <input type="checkbox" id="setting-auto-check-updates" checked>
+                  <span class="setting-switch-slider"></span>
+                </label>
+              </div>
+
+              <div id="settings-update-notes-card" class="update-notes-preview-card">
+                <div id="settings-update-notes-title" class="update-notes-preview-title">Ghi chú phiên bản mới</div>
+                <div id="settings-update-notes-body" class="update-notes-preview-body"></div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Footer -->
+        <!-- Right Footer -->
         <div class="settings-modal-footer">
-          <span class="settings-version-tag">TodoLite v3.1.0</span>
-          <button type="button" id="btn-save-settings" class="btn-save-settings">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-            Xong
+          <span id="settings-version-tag" class="settings-version-tag">TodoLite v4.0.0</span>
+          <button type="button" id="btn-save-settings" class="btn-save-settings btn-gloss">
+            <svg class="ico ico-xs"><use href="#tl-check"></use></svg>
+            <span>Xong</span>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- 8. Global Floating Toast Notification -->
+    <!-- Global Toast Notification -->
     <div id="app-toast" class="app-toast" role="alert" aria-live="assertive" title="Nhấp để đóng">
       <span id="app-toast-text" class="app-toast-text"></span>
       <button type="button" id="app-toast-close" class="app-toast-close" aria-label="Đóng thông báo" title="Đóng">
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
+        <svg class="ico ico-xs"><use href="#tl-close"></use></svg>
       </button>
     </div>
   </main>
 
-    <!-- Shared confirmation and text-entry dialog -->
-    <div id="app-dialog-backdrop" class="app-dialog-backdrop" aria-hidden="true">
-      <section id="app-dialog" class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="app-dialog-title" aria-describedby="app-dialog-message">
-        <div id="app-dialog-icon" class="app-dialog-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path>
-          </svg>
+  <!-- Auto-Update Detail & Progress Modal -->
+  <div id="update-modal-backdrop" class="update-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="update-modal-title">
+    <div class="update-modal">
+      <div class="update-modal-header">
+        <div class="update-modal-title-group">
+          <span class="update-modal-badge" aria-hidden="true">
+            <svg class="ico ico-sm"><use href="#tl-update"></use></svg>
+          </span>
+          <div>
+            <div id="update-modal-title" class="update-modal-title">Cập Nhật TodoLite</div>
+            <div class="update-modal-subtitle">Phát hành chính thức từ GitHub Releases</div>
+          </div>
         </div>
-        <div class="app-dialog-content">
-          <h2 id="app-dialog-title">Xác nhận thao tác</h2>
-          <p id="app-dialog-message"></p>
-          <input id="app-dialog-input" type="text" maxlength="200" autocomplete="off" hidden>
+        <button type="button" id="btn-close-update-modal" class="settings-close-btn" aria-label="Đóng" title="Đóng (Esc)">
+          <svg class="ico ico-xs"><use href="#tl-close"></use></svg>
+        </button>
+      </div>
+
+      <div class="update-modal-body">
+        <div class="update-version-strip">
+          <div class="update-ver-pair">
+            <span id="update-modal-from-ver" class="update-ver-from">v4.0.0</span>
+            <span class="update-ver-arrow">→</span>
+            <span id="update-modal-to-ver" class="update-ver-to">v4.1.0</span>
+          </div>
+          <span id="update-modal-meta" class="update-ver-meta"></span>
         </div>
-        <div class="app-dialog-actions">
-          <button id="app-dialog-cancel" type="button" class="app-dialog-cancel">Hủy</button>
-          <button id="app-dialog-confirm" type="button" class="app-dialog-confirm">Xác nhận</button>
+
+        <div id="update-verify-row" class="update-verify-row is-verified">
+          <svg class="ico ico-xs"><use href="#tl-shield-check"></use></svg>
+          <span id="update-verify-text">Sẽ xác thực toàn vẹn SHA-256 trước khi thay tệp.</span>
         </div>
-      </section>
+
+        <div class="update-notes-label">Ghi chú phát hành</div>
+        <div id="update-modal-notes" class="update-modal-notes"></div>
+
+        <div id="update-modal-progress" class="update-progress-box">
+          <div class="update-progress-top">
+            <span id="update-progress-stage" class="update-progress-stage">Đang chuẩn bị...</span>
+            <span id="update-progress-percent" class="update-progress-percent">0%</span>
+          </div>
+          <div class="update-progress-track">
+            <div id="update-progress-fill" class="update-progress-fill"></div>
+          </div>
+          <span id="update-progress-bytes" class="update-progress-bytes"></span>
+        </div>
+
+        <div id="update-modal-error" class="update-error-box">
+          <span id="update-error-text"></span>
+          <div class="update-error-actions">
+            <button type="button" id="btn-update-manual-download" class="update-btn-secondary">
+              Mở GitHub để tải thủ công
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="update-modal-footer">
+        <button type="button" id="btn-update-skip-version" class="update-btn-ghost">Bỏ qua bản này</button>
+        <div class="update-footer-right">
+          <button type="button" id="btn-update-later" class="update-btn-secondary">Để sau</button>
+          <button type="button" id="btn-update-install-now" class="update-btn-primary btn-gloss">
+            <svg class="ico ico-xs"><use href="#tl-download"></use></svg>
+            <span>Cập nhật ngay</span>
+          </button>
+        </div>
+      </div>
     </div>
+  </div>
+
+  <!-- Shared Confirmation & Text-Entry Dialog -->
+  <div id="app-dialog-backdrop" class="app-dialog-backdrop" aria-hidden="true">
+    <section id="app-dialog" class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="app-dialog-title" aria-describedby="app-dialog-message">
+      <div id="app-dialog-icon" class="app-dialog-icon" aria-hidden="true">
+        <svg class="ico ico-md"><use href="#tl-alert"></use></svg>
+      </div>
+      <div class="app-dialog-content">
+        <h2 id="app-dialog-title">Xác nhận thao tác</h2>
+        <p id="app-dialog-message"></p>
+        <input id="app-dialog-input" type="text" maxlength="200" autocomplete="off" hidden>
+      </div>
+      <div class="app-dialog-actions">
+        <button id="app-dialog-cancel" type="button" class="app-dialog-cancel">Hủy</button>
+        <button id="app-dialog-confirm" type="button" class="app-dialog-confirm btn-gloss">Xác nhận</button>
+      </div>
+    </section>
+  </div>
 
   <!-- Module Entrypoint -->
   <script type="module" src="js/app.js"></script>

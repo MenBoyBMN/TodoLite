@@ -14,6 +14,7 @@ import { FocusSessionManager } from './focus.js';
 import { CalculatorManager } from './calculator.js';
 import { RoadmapViewerManager } from './roadmap-viewer.js';
 import { SettingsManager, matchesShortcut } from './settings.js';
+import { UpdateManager } from './updater.js';
 
 export function hideToast() {
   const toast = document.getElementById('app-toast');
@@ -72,6 +73,7 @@ class TodoLiteApp {
     this.calculatorManager = null;
     this.roadmapViewerManager = null;
     this.settingsManager = null;
+    this.updateManager = null;
 
     this.init();
   }
@@ -94,6 +96,11 @@ class TodoLiteApp {
       noteManager: this.noteManager,
       roadmapViewerManager: this.roadmapViewerManager
     });
+    this.updateManager = new UpdateManager({
+      settingsManager: this.settingsManager,
+      noteManager: this.noteManager
+    });
+    this.settingsManager.updateManager = this.updateManager;
 
     // Wire up cross-references between managers
     this.searchManager.noteManager = this.noteManager;
@@ -126,6 +133,15 @@ class TodoLiteApp {
 
     // 4. Check initial Pin state
     this.updatePinVisuals(store.getState().isPinned);
+
+    // 5. Cursor-tracked specular sheen on tactile controls
+    document.addEventListener('mousemove', (e) => {
+      const target = e.target.closest('.tactile-sheen');
+      if (!target) return;
+      const r = target.getBoundingClientRect();
+      target.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      target.style.setProperty('--my', `${e.clientY - r.top}px`);
+    });
   }
 
   setupModeShortcuts() {
@@ -147,10 +163,10 @@ class TodoLiteApp {
         e.preventDefault();
         this.themeManager.applyMode(targetMode);
         const labels = {
-          checklist: 'Đã chuyển sang chế độ Việc cần làm (CheckList) ☑',
-          note: 'Đã chuyển sang chế độ Ghi chú (TakeNote) 📝',
-          focus: 'Đã chuyển sang chế độ Phiên tập trung (Focus Session) ⏱️',
-          calculator: 'Đã chuyển sang chế độ Máy tính bỏ túi (Calculator) 🧮'
+          checklist: 'Đã chuyển sang Việc cần làm',
+          note: 'Đã chuyển sang Ghi chú (TakeNote)',
+          focus: 'Đã chuyển sang Phiên tập trung (Focus)',
+          calculator: 'Đã chuyển sang Máy tính bỏ túi'
         };
         showToast(labels[targetMode] || 'Đã chuyển chế độ');
       }
@@ -249,18 +265,25 @@ class TodoLiteApp {
       }
     }
 
-    // Tauri custom drag region for titlebar
-    this.titlebar.addEventListener('mousedown', (e) => {
-      // Don't drag if clicking buttons, badges or dropdown menu
-      if (
-        e.target.closest('.action-btn') || 
-        e.target.closest('button') || 
-        e.target.closest('.app-badge')
-      ) {
-        return;
-      }
-      Bridge.startDragging();
-    });
+    // Single authoritative drag handler for custom titlebar
+    // (data-tauri-drag-region is intentionally omitted in index.html to avoid
+    // Tauri's built-in drag.js double-firing start_dragging or swallowing rapid
+    // re-grabs as internal_toggle_maximize when maximizable is false.)
+    if (this.titlebar) {
+      this.titlebar.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (
+          e.target.closest(
+            'button, a, input, select, textarea, [role="button"], .action-btn, .btn-info-icon, .titlebar-roadmap-btn, .app-badge'
+          )
+        ) {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        Bridge.startDragging();
+      });
+    }
 
     // Guard against any programmatic scrolling on app-window or main viewport
     if (this.appWindow) {
@@ -279,11 +302,13 @@ class TodoLiteApp {
   updatePinVisuals(isPinned) {
     if (isPinned) {
       this.btnPin.classList.add('active');
-      this.btnPin.setAttribute('data-tooltip', 'Ghim: Đang luôn hiển thị trên cùng');
+      this.btnPin.setAttribute('data-tip', 'Đang ghim nổi trên cùng');
+      this.btnPin.setAttribute('title', 'Ghim: Đang luôn hiển thị trên cùng');
       this.appWindow.classList.add('is-pinned');
     } else {
       this.btnPin.classList.remove('active');
-      this.btnPin.setAttribute('data-tooltip', 'Ghim lên trên tất cả cửa sổ');
+      this.btnPin.setAttribute('data-tip', 'Ghim nổi trên cùng');
+      this.btnPin.setAttribute('title', 'Ghim lên trên tất cả cửa sổ');
       this.appWindow.classList.remove('is-pinned');
     }
   }

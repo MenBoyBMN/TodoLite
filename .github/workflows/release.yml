@@ -85,6 +85,12 @@ jobs:
 
           $zipName = "TodoLite-$tag-Portable-x64.zip"
           Compress-Archive -Path "dist-release/TodoLite.exe" -DestinationPath "dist-release/$zipName" -Force
+
+          $exeHash = (Get-FileHash -Path "dist-release/TodoLite.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash -Path "dist-release/$zipName" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sumsContent = "$exeHash  TodoLite.exe`n$zipHash  $zipName`n"
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "dist-release/SHA256SUMS.txt"), $sumsContent, [System.Text.UTF8Encoding]::new($false))
+
           echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
           echo "ZIP_NAME=$zipName" >> $env:GITHUB_ENV
 
@@ -95,6 +101,7 @@ jobs:
           path: |
             dist-release/TodoLite.exe
             dist-release/${{ env.ZIP_NAME }}
+            dist-release/SHA256SUMS.txt
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -104,3 +111,4 @@ jobs:
           files: |
             dist-release/TodoLite.exe
             dist-release/${{ env.ZIP_NAME }}
+            dist-release/SHA256SUMS.txt

@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    TodoLite - Focus Session (Pomodoro & Interval Timer) Stylesheet
    High-end Glassmorphism Aesthetics & Harmonious Audio-Visual Feedback
    ========================================================================== */
@@ -17,6 +17,7 @@
 
 #app-window.mode-focus .focus-session-area {
   display: flex !important;
+  animation: auraPaneIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Visibility rules when mode is focus */
@@ -48,7 +49,7 @@
 }
 
 .focus-heading-title svg {
-  color: #f59e0b;
+  color: var(--accent-color);
 }
 
 .focus-today-badge {
@@ -57,15 +58,15 @@
   gap: 4px;
   padding: 3px 8px;
   border-radius: var(--radius-pill);
-  background: rgba(245, 158, 11, 0.12);
-  color: #d97706;
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent-color);
   font-size: 11px;
   font-weight: 500;
-  border: 1px solid rgba(245, 158, 11, 0.25);
+  border: 1px solid rgba(var(--accent-rgb), 0.25);
 }
 
 [data-theme="dark"] .focus-today-badge {
-  color: #fbbf24;
+  color: var(--accent-color);
 }
 
 /* ------------------- SETUP VIEW ------------------- */
@@ -121,19 +122,19 @@
 .focus-chip-btn:hover {
   background: var(--bg-card-hover);
   color: var(--text-primary);
-  border-color: rgba(245, 158, 11, 0.3);
+  border-color: rgba(var(--accent-rgb), 0.3);
 }
 
 .focus-chip-btn.active {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.28));
-  color: #d97706;
-  border-color: #f59e0b;
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.2), rgba(var(--accent-rgb), 0.28));
+  color: var(--accent-color);
+  border-color: var(--accent-color);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.2);
   font-weight: 600;
 }
 
 [data-theme="dark"] .focus-chip-btn.active {
-  color: #fbbf24;
+  color: var(--accent-color);
 }
 
 
@@ -167,8 +168,8 @@
 }
 
 .focus-task-select:focus {
-  border-color: #f59e0b;
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.2);
 }
 
 .focus-task-select option,
@@ -192,7 +193,7 @@
 .focus-task-select optgroup {
   font-weight: 700;
   font-size: 11px;
-  color: #f59e0b !important;
+  color: var(--accent-color) !important;
   letter-spacing: 0.3px;
 }
 
@@ -214,7 +215,7 @@
 }
 
 .focus-toggle-checkbox {
-  accent-color: #f59e0b;
+  accent-color: var(--accent-color);
   width: 15px;
   height: 15px;
   cursor: pointer;
@@ -231,18 +232,18 @@
   margin-top: 4px;
   border: none;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  background: var(--accent-gradient);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+  box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.35);
   transition: all var(--trans-fast);
 }
 
 .btn-start-focus-session:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45);
+  box-shadow: 0 6px 18px rgba(var(--accent-rgb), 0.45);
   filter: brightness(1.05);
 }
 
@@ -280,13 +281,13 @@
 }
 
 .focus-status-badge.is-work {
-  background: rgba(245, 158, 11, 0.16);
-  color: #d97706;
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(var(--accent-rgb), 0.16);
+  color: var(--accent-color);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
 }
 
 [data-theme="dark"] .focus-status-badge.is-work {
-  color: #fbbf24;
+  color: var(--accent-color);
 }
 
 .focus-status-badge.is-break {
@@ -331,7 +332,7 @@
   accent-color: #10b981;
 }
 
-/* Circular Timer Container */
+/* Circular Timer Container + Breathing Aura */
 .focus-circle-container {
   position: relative;
   width: 190px;
@@ -340,6 +341,16 @@
   align-items: center;
   justify-content: center;
   margin: 4px 0 16px;
+}
+
+.focus-aura {
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-subtle) 0%, transparent 68%);
+  opacity: 0.4;
+  pointer-events: none;
+  animation: focusBreathe 3.2s ease-in-out infinite;
 }
 
 .focus-circle-svg {
@@ -360,7 +371,7 @@
 
 .focus-circle-progress {
   fill: none;
-  stroke: #f59e0b;
+  stroke: var(--accent-color);
   stroke-width: 8;
   stroke-linecap: round;
   stroke-dasharray: 534;
@@ -433,7 +444,7 @@
   height: 100%;
   width: 0%;
   border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, #f59e0b, #10b981);
+  background: var(--accent-color);
   box-shadow: 0 0 8px rgba(16, 185, 129, 0.35);
   transition: width 0.9s linear;
 }
@@ -469,14 +480,14 @@
 }
 
 .btn-focus-action.btn-primary {
-  background: #f59e0b;
+  background: var(--accent-color);
   color: #ffffff;
-  border-color: #f59e0b;
-  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+  border-color: var(--accent-color);
+  box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.35);
 }
 
 .btn-focus-action.btn-primary:hover {
-  background: #d97706;
+  background: var(--accent-color);
 }
 
 .btn-focus-action.btn-danger {
@@ -519,14 +530,14 @@
 }
 
 .focus-sound-chip.active {
-  background: rgba(245, 158, 11, 0.15);
-  border-color: rgba(245, 158, 11, 0.4);
-  color: #d97706;
+  background: rgba(var(--accent-rgb), 0.15);
+  border-color: rgba(var(--accent-rgb), 0.4);
+  color: var(--accent-color);
   font-weight: 600;
 }
 
 [data-theme="dark"] .focus-sound-chip.active {
-  color: #fbbf24;
+  color: var(--accent-color);
 }
 
 /* ------------------- COMPLETED VIEW ------------------- */

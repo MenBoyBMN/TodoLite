@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    TodoLite - TakeNote (Rich Text Editor) Stylesheet
    High-end Glassmorphism Aesthetics & Vietnamese Typography Support
    ========================================================================== */
@@ -30,6 +30,7 @@
 
 #app-window.mode-note .note-editor-area {
   display: flex !important;
+  animation: auraPaneIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* TakeNote Main Editor Area Container */
@@ -739,17 +740,17 @@
 
 /* Find Highlight Marks in Editor */
 .note-editor mark.note-find-highlight {
-  background: rgba(245, 158, 11, 0.25);
+  background: rgba(var(--accent-rgb), 0.25);
   color: inherit;
   border-radius: 2px;
   padding: 0 1px;
-  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.3);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.3);
   transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .note-editor mark.note-find-highlight.active {
-  background: rgba(245, 158, 11, 0.55);
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.6), 0 0 8px rgba(245, 158, 11, 0.3);
+  background: rgba(var(--accent-rgb), 0.55);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.6), 0 0 8px rgba(var(--accent-rgb), 0.3);
 }
 
 /* Dark mode adjustments for find highlights */

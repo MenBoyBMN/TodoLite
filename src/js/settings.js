@@ -60,14 +60,16 @@ export function matchesShortcut(e, shortcutStr) {
 }
 
 export const DEFAULT_SETTINGS = {
-  theme: 'light',
+  theme: 'dark',
   style: 'glass',
+  accent: 'sapphire', // 'sapphire' | 'emerald' | 'amber' | 'rose' | 'iris' | 'graphite' | 'custom'
+  customAccent: '#4F8BFF',
   fontSize: 'normal', // 'small' | 'normal' | 'large'
-  glassBlur: true,
   alwaysOnTop: true,
   autoStart: false,
   closeAction: 'tray', // 'tray' | 'exit'
   confirmDelete: true,
+  autoCheckUpdates: true,
   focusWorkMinutes: 25,
   focusBreakMinutes: 5,
   focusAutoNext: true,
@@ -87,6 +89,7 @@ export class SettingsManager {
     this.todoManager = options.todoManager || null;
     this.noteManager = options.noteManager || null;
     this.roadmapViewerManager = options.roadmapViewerManager || null;
+    this.updateManager = options.updateManager || null;
 
     this.settings = { ...DEFAULT_SETTINGS };
 
@@ -94,7 +97,6 @@ export class SettingsManager {
     this.modalBackdrop = document.getElementById('settings-modal-backdrop');
     this.btnOpen = document.getElementById('btn-open-settings');
     this.btnCloseHeader = document.getElementById('btn-close-settings-header');
-    this.btnCloseFooter = document.getElementById('btn-close-settings-footer');
     this.btnSave = document.getElementById('btn-save-settings');
 
     this.exportPathInput = document.getElementById('setting-export-path');
@@ -122,6 +124,7 @@ export class SettingsManager {
       } else if (isAutoStartEnabled) {
         this.settings.autoStart = true;
         this.saveSettings();
+        await Bridge.setAutoStart(true);
       }
     } catch (e) {
       console.warn('Could not sync auto-start setting:', e);
@@ -176,6 +179,12 @@ export class SettingsManager {
     const storedStyle = localStorage.getItem('todolite_style');
     if (storedStyle) this.settings.style = storedStyle;
 
+    const storedAccent = localStorage.getItem('todolite_accent');
+    if (storedAccent) this.settings.accent = storedAccent;
+
+    const storedCustomAccent = localStorage.getItem('todolite_accent_custom');
+    if (storedCustomAccent) this.settings.customAccent = storedCustomAccent;
+
     const storedPin = localStorage.getItem('todolite_always_on_top');
     if (storedPin !== null) {
       this.settings.alwaysOnTop = storedPin === 'true';
@@ -214,12 +223,8 @@ export class SettingsManager {
     // 1. Font Size Modifier
     appWindow.setAttribute('data-font-size', this.settings.fontSize);
 
-    // 2. Glass Blur Modifier (turn off blur for low-end machines)
-    if (!this.settings.glassBlur) {
-      appWindow.setAttribute('data-no-blur', 'true');
-    } else {
-      appWindow.removeAttribute('data-no-blur');
-    }
+    // 2. Backdrop blur is bound directly to Glass vs Minimal style
+    appWindow.removeAttribute('data-no-blur');
 
     // 3. Note Font Customization
     const noteContent = document.getElementById('note-editor');
@@ -245,10 +250,11 @@ export class SettingsManager {
       btnPin.classList.toggle('active', this.settings.alwaysOnTop);
     }
 
-    // 6. Theme and Style sync
+    // 6. Theme, Style and Accent sync
     if (this.themeManager) {
       this.themeManager.applyTheme(this.settings.theme);
       this.themeManager.applyStyle(this.settings.style);
+      this.themeManager.applyAccent(this.settings.accent, this.settings.customAccent);
     }
   }
 
@@ -265,13 +271,10 @@ export class SettingsManager {
     if (this.btnCloseHeader) {
       this.btnCloseHeader.addEventListener('click', () => this.closeSettings());
     }
-    if (this.btnCloseFooter) {
-      this.btnCloseFooter.addEventListener('click', () => this.closeSettings());
-    }
     if (this.btnSave) {
       this.btnSave.addEventListener('click', () => {
         this.closeSettings();
-        showToast('Đã lưu các cài đặt hệ thống ✨', 'info');
+        showToast('Đã lưu cài đặt hệ thống', 'info');
       });
     }
 
@@ -329,7 +332,40 @@ export class SettingsManager {
         const val = e.target.value;
         this.settings.theme = val;
         this.saveSettings();
-        if (this.themeManager) this.themeManager.applyTheme(val);
+        if (this.themeManager) {
+          this.themeManager.applyTheme(val);
+          this.syncAccentControls();
+        }
+      });
+    }
+
+    // Accent Preset Swatches
+    document.querySelectorAll('.setting-accent-swatch').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.accentKey;
+        if (!key) return;
+        this.settings.accent = key;
+        this.saveSettings();
+        if (this.themeManager) {
+          this.themeManager.applyAccent(key, this.settings.customAccent);
+        }
+        this.syncAccentControls();
+      });
+    });
+
+    // Custom Accent Color Picker
+    const customAccentInput = document.getElementById('setting-accent-custom');
+    if (customAccentInput) {
+      customAccentInput.addEventListener('input', (e) => {
+        const hex = (e.target.value || '').toUpperCase();
+        if (!hex) return;
+        this.settings.accent = 'custom';
+        this.settings.customAccent = hex;
+        this.saveSettings();
+        if (this.themeManager) {
+          this.themeManager.applyAccent('custom', hex);
+        }
+        this.syncAccentControls();
       });
     }
 
@@ -353,21 +389,6 @@ export class SettingsManager {
         this.saveSettings();
         const appWindow = document.getElementById('app-window');
         if (appWindow) appWindow.setAttribute('data-font-size', val);
-      });
-    }
-
-    // Glass Blur Toggle
-    const glassBlurToggle = document.getElementById('setting-glass-blur');
-    if (glassBlurToggle) {
-      glassBlurToggle.addEventListener('change', (e) => {
-        const val = e.target.checked;
-        this.settings.glassBlur = val;
-        this.saveSettings();
-        const appWindow = document.getElementById('app-window');
-        if (appWindow) {
-          if (!val) appWindow.setAttribute('data-no-blur', 'true');
-          else appWindow.removeAttribute('data-no-blur');
-        }
       });
     }
 
@@ -397,7 +418,7 @@ export class SettingsManager {
         try {
           await Bridge.setAutoStart(val);
           if (val) {
-            showToast('Đã bật tự động khởi động cùng Windows 🚀', 'info');
+            showToast('Đã bật tự động khởi động ẩn dưới System Tray', 'info');
           } else {
             showToast('Đã tắt tự động khởi động cùng Windows', 'info');
           }
@@ -423,6 +444,17 @@ export class SettingsManager {
       confirmDeleteToggle.addEventListener('change', (e) => {
         this.settings.confirmDelete = e.target.checked;
         this.saveSettings();
+      });
+    }
+
+    // Auto Check Updates Toggle
+    const autoCheckUpdatesToggle = document.getElementById('setting-auto-check-updates');
+    if (autoCheckUpdatesToggle) {
+      autoCheckUpdatesToggle.addEventListener('change', (e) => {
+        const val = e.target.checked;
+        this.settings.autoCheckUpdates = val;
+        this.saveSettings();
+        this.updateManager?.onAutoCheckSettingChanged(val);
       });
     }
 
@@ -555,7 +587,7 @@ export class SettingsManager {
             if (this.exportPathInput) {
               this.exportPathInput.value = selected;
             }
-            showToast('Đã chọn thư mục xuất tệp 📁', 'info');
+            showToast('Đã chọn thư mục xuất tệp', 'info');
           }
         } catch (err) {
           console.error('Pick directory error:', err);
@@ -619,12 +651,12 @@ export class SettingsManager {
     setVal('setting-theme', this.settings.theme);
     setVal('setting-style', this.settings.style);
     setVal('setting-font-size', this.settings.fontSize);
-    setChecked('setting-glass-blur', this.settings.glassBlur);
 
     setChecked('setting-always-on-top', this.settings.alwaysOnTop);
     setChecked('setting-auto-start', this.settings.autoStart);
     setVal('setting-close-action', this.settings.closeAction);
     setChecked('setting-confirm-delete', this.settings.confirmDelete);
+    setChecked('setting-auto-check-updates', this.settings.autoCheckUpdates !== false);
 
     setVal('setting-focus-work', this.settings.focusWorkMinutes);
     setVal('setting-focus-break', this.settings.focusBreakMinutes);
@@ -641,6 +673,32 @@ export class SettingsManager {
 
     this.updateStorageStats();
     this.renderShortcutsList();
+    this.syncAccentControls();
+  }
+
+  syncAccentControls() {
+    const activeKey = this.settings.accent || 'sapphire';
+    document.querySelectorAll('.setting-accent-swatch').forEach(btn => {
+      const isActive = btn.dataset.accentKey === activeKey;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+
+    const currentHex = getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim()
+      || this.settings.customAccent
+      || '#4F8BFF';
+    const picker = document.getElementById('setting-accent-custom');
+    const hexLabel = document.getElementById('setting-accent-hex');
+    const customWrap = document.querySelector('.setting-accent-custom-wrap');
+    if (picker && /^#[0-9a-fA-F]{6}$/.test(currentHex)) {
+      picker.value = currentHex;
+    }
+    if (hexLabel) {
+      hexLabel.textContent = currentHex.toUpperCase();
+    }
+    if (customWrap) {
+      customWrap.classList.toggle('active', activeKey === 'custom');
+    }
   }
 
   switchTab(tabId) {
@@ -657,12 +715,14 @@ export class SettingsManager {
     if (this.modalBackdrop) {
       this.modalBackdrop.classList.add('open');
     }
+    document.getElementById('app-window')?.classList.add('settings-open');
   }
 
   closeSettings() {
     if (this.modalBackdrop) {
       this.modalBackdrop.classList.remove('open');
     }
+    document.getElementById('app-window')?.classList.remove('settings-open');
   }
 
   updateStorageStats() {
@@ -694,9 +754,10 @@ export class SettingsManager {
 
       const roadmaps = (await Bridge.invoke('get_all_roadmaps')) || [];
 
+      const appVersion = (await Bridge.getAppVersion().catch(() => '4.0.0')) || '4.0.0';
       const backupData = {
         app: 'TodoLite',
-        version: '3.1.0',
+        version: appVersion,
         exportedAt: new Date().toISOString(),
         settings: this.settings,
         tabs: tabs || [],
@@ -726,7 +787,7 @@ export class SettingsManager {
       }
 
       if (savedFilePath) {
-        showToast(`Đã xuất sao lưu vào: ${filename} 📥`, 'info');
+        showToast(`Đã xuất sao lưu vào: ${filename}`, 'info');
       } else {
         const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(jsonContent);
         const downloadAnchor = document.createElement('a');
@@ -735,7 +796,7 @@ export class SettingsManager {
         document.body.appendChild(downloadAnchor);
         downloadAnchor.click();
         downloadAnchor.remove();
-        showToast(`Đã xuất file sao lưu: ${filename} 📥`, 'info');
+        showToast(`Đã xuất file sao lưu: ${filename}`, 'info');
       }
     } catch (err) {
       console.error('Export error:', err);
@@ -797,7 +858,7 @@ export class SettingsManager {
       }
 
       this.updateStorageStats();
-      showToast('Đã phục hồi toàn bộ dữ liệu TodoLite thành công! 📤', 'info');
+      showToast('Đã phục hồi toàn bộ dữ liệu TodoLite thành công', 'info');
     } catch (err) {
       console.error('Import error:', err);
       showToast('Không thể phục hồi file: ' + err.message, 'error');
@@ -947,7 +1008,7 @@ export class SettingsManager {
 
       cleanup();
       this.renderShortcutsList();
-      showToast(`Đã lưu phím tắt mới: ${this.formatShortcutDisplay(newShortcutStr)} ✨`, 'info');
+      showToast(`Đã lưu phím tắt mới: ${this.formatShortcutDisplay(newShortcutStr)}`, 'info');
     };
 
     const onClickOutside = (e) => {
@@ -976,6 +1037,6 @@ export class SettingsManager {
     this.saveSettings();
     this.renderShortcutsList();
     await this.syncGlobalShortcut();
-    showToast('Đã khôi phục tất cả phím tắt mặc định! ↺', 'info');
+    showToast('Đã khôi phục tất cả phím tắt mặc định', 'info');
   }
 }

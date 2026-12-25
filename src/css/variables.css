@@ -1,153 +1,208 @@
 /* ==========================================================================
-   Design Tokens & CSS Variables - TodoLite Glassmorphism Theme
-   High-end Frosted Glass, Ambient Lighting & Crystal-Clear Readability
+   Aura Desktop Design Tokens - TodoLite
+   macOS Sequoia × Arc × Raycast Modern Desktop Craft
+   Locked via DESIGN.md — Be Vietnam Pro + IBM Plex Mono + Dynamic Accent
    ========================================================================== */
 
 :root {
-  /* Font Families - Clean Modern Sans */
-  --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  /* Typography */
+  --font-main: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Cascadia Code', 'Consolas', monospace;
 
-  /* Dimensions */
-  --header-height: 46px;
-  --tabbar-height: 42px;
-  --toolbar-height: 40px;
-  --input-bar-height: 56px;
-  --radius-window: 16px;
-  --radius-lg: 12px;
-  --radius-md: 10px;
-  --radius-sm: 6px;
+  /* Layout Dimensions */
+  --header-height: 42px;
+  --rail-width: 54px;
+  --tabbar-height: 38px;
+  --toolbar-height: 30px;
+  --input-bar-height: 52px;
+
+  /* Concentric Corner Radii */
+  --radius-window: 22px;
+  --radius-sheet: 15px;
+  --radius-lg: 14px;
+  --radius-md: 12px;
+  --radius-sm: 9px;
+  --radius-xs: 6px;
   --radius-pill: 9999px;
 
-  /* Smooth Transitions */
-  --trans-fast: 0.16s cubic-bezier(0.16, 1, 0.3, 1);
-  --trans-normal: 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-  --trans-bounce: 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Spring Motion Curves */
+  --trans-fast: 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  --trans-normal: 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  --trans-spring: 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  --trans-bounce: 0.36s cubic-bezier(0.34, 1.48, 0.64, 1);
 
-  /* Priorities - Luminous Neon Glass Accents */
-  --priority-high: #f43f5e;
-  --priority-high-bg: rgba(244, 63, 94, 0.15);
-  --priority-high-border: rgba(244, 63, 94, 0.35);
+  /* Bespoke Duotone Icon Fill Opacity */
+  --icon-fill-opacity: 0.19;
 
-  --priority-medium: #f59e0b;
-  --priority-medium-bg: rgba(245, 158, 11, 0.15);
-  --priority-medium-border: rgba(245, 158, 11, 0.35);
+  /* Default Dynamic Accent Fallback (Overridden live by src/js/accent.js) */
+  --accent-color: #4F8BFF;
+  --accent-hover: #6BA0FF;
+  --accent-ink: #FFFFFF;
+  --accent-rgb: 79, 139, 255;
+  --accent-subtle: rgba(79, 139, 255, 0.16);
+  --accent-border: rgba(79, 139, 255, 0.38);
+  --accent-glow: rgba(79, 139, 255, 0.28);
+  --accent-gradient: linear-gradient(135deg, #4F8BFF, #3D77E8);
 
-  --priority-low: #38bdf8;
-  --priority-low-bg: rgba(56, 189, 248, 0.15);
-  --priority-low-border: rgba(56, 189, 248, 0.35);
+  /* Semantic Priorities (Calibrated, Desaturated) */
+  --priority-high: #E66470;
+  --priority-high-bg: rgba(230, 100, 112, 0.12);
+  --priority-high-border: rgba(230, 100, 112, 0.32);
 
-  --priority-none: #94a3b8;
-  --priority-none-bg: rgba(148, 163, 184, 0.12);
-  --priority-none-border: rgba(148, 163, 184, 0.25);
+  --priority-medium: #E5A448;
+  --priority-medium-bg: rgba(229, 164, 72, 0.12);
+  --priority-medium-border: rgba(229, 164, 72, 0.32);
+
+  --priority-low: #818A9C;
+  --priority-low-bg: rgba(129, 138, 156, 0.12);
+  --priority-low-border: rgba(129, 138, 156, 0.28);
+
+  --priority-none: #6B7280;
+  --priority-none-bg: rgba(107, 114, 128, 0.10);
+  --priority-none-border: rgba(107, 114, 128, 0.22);
+
+  /* Pin Semantic Color */
+  --pin-active-color: #E66470;
+  --pin-active-bg: rgba(230, 100, 112, 0.16);
+  --pin-inactive-color: #737B8C;
 }
 
-/* Light Mode: Frosted Ice & Crystal Glass */
-:root, [data-theme="light"] {
-  color-scheme: light;
-  /* Translucent Glass Base */
-  --bg-app: rgba(248, 250, 252, 0.78);
-  --bg-window-mesh: radial-gradient(circle at 10% 0%, rgba(254, 243, 199, 0.45) 0%, transparent 40%),
-                    radial-gradient(circle at 90% 90%, rgba(224, 231, 255, 0.45) 0%, transparent 45%),
-                    rgba(255, 255, 255, 0.75);
-
-  --bg-notebook: rgba(255, 255, 255, 0.65);
-  --bg-titlebar: rgba(255, 255, 255, 0.60);
-  --bg-card: rgba(255, 255, 255, 0.70);
-  --bg-card-hover: rgba(255, 255, 255, 0.92);
-  --bg-input: rgba(255, 255, 255, 0.85);
-
-  --bg-tab-active: rgba(255, 255, 255, 0.90);
-  --bg-tab-inactive: rgba(0, 0, 0, 0.04);
-  --bg-tab-hover: rgba(0, 0, 0, 0.07);
-
-  /* Glass Borders & Specular Highlights */
-  --border-color: rgba(255, 255, 255, 0.75);
-  --border-color-subtle: rgba(0, 0, 0, 0.06);
-  --glass-rim: rgba(255, 255, 255, 0.9);
-  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --glass-blur: blur(28px) saturate(190%);
-
-  /* High Readability Typography */
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-  --text-inverse: #ffffff;
-
-  /* Accent: Golden Amber */
-  --accent-color: #d97706;
-  --accent-hover: #b45309;
-  --accent-subtle: rgba(217, 119, 6, 0.12);
-  --accent-gradient: linear-gradient(135deg, #f59e0b, #d97706);
-
-  /* Pin Active Button */
-  --pin-active-color: #ef4444;
-  --pin-active-bg: rgba(239, 68, 68, 0.15);
-  --pin-inactive-color: #64748b;
-
-  /* Shadows */
-  --shadow-window: 0 24px 60px -10px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --shadow-pinned: 0 24px 60px -10px rgba(0, 0, 0, 0.18), 0 0 30px rgba(244, 63, 94, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-
-  /* Popover & Floating Dropdowns (High Opacity & High Contrast) */
-  --bg-popover: rgba(255, 255, 255, 0.96);
-  --border-popover: rgba(0, 0, 0, 0.12);
-  --shadow-popover: 0 16px 36px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-
-/* Dark Mode: Deep Space Obsidian Glassmorphism */
+/* ==========================================================================
+   Dark Mode: Smoked Obsidian Frosted Shell + Floating Inner Sheet
+   ========================================================================== */
+:root,
 [data-theme="dark"] {
   color-scheme: dark;
-  /* Translucent Glass Base */
-  --bg-app: rgba(15, 20, 32, 0.72);
-  --bg-window-mesh: radial-gradient(circle at 10% 0%, rgba(245, 158, 11, 0.14) 0%, transparent 45%),
-                    radial-gradient(circle at 90% 90%, rgba(99, 102, 241, 0.14) 0%, transparent 50%),
-                    rgba(15, 20, 32, 0.72);
 
-  --bg-notebook: rgba(15, 20, 32, 0.65);
-  --bg-titlebar: rgba(18, 24, 38, 0.55);
-  --bg-card: rgba(255, 255, 255, 0.05);
-  --bg-card-hover: rgba(255, 255, 255, 0.09);
-  --bg-input: rgba(255, 255, 255, 0.06);
+  --bg-app: #16171C;
+  --bg-window-mesh: radial-gradient(ellipse 75% 55% at 12% 10%, rgba(var(--accent-rgb), 0.12), transparent 60%),
+                    rgba(22, 23, 29, 0.80);
+  --bg-shell-glass: rgba(24, 25, 32, 0.72);
+  --bg-sheet: rgba(20, 21, 27, 0.84);
+  --bg-sheet-solid: #1B1C22;
+  --bg-notebook: transparent;
+  --bg-titlebar: transparent;
+  --bg-chrome: transparent;
 
-  --bg-tab-active: rgba(255, 255, 255, 0.14);
-  --bg-tab-inactive: rgba(255, 255, 255, 0.04);
-  --bg-tab-hover: rgba(255, 255, 255, 0.08);
+  --bg-surface-1: rgba(255, 255, 255, 0.06);
+  --bg-surface-2: rgba(255, 255, 255, 0.105);
+  --bg-surface-hover: rgba(255, 255, 255, 0.052);
+  --bg-surface-well: rgba(0, 0, 0, 0.24);
 
-  /* Glass Borders & Specular Highlights */
-  --border-color: rgba(255, 255, 255, 0.12);
-  --border-color-subtle: rgba(255, 255, 255, 0.06);
-  --glass-rim: rgba(255, 255, 255, 0.18);
+  --bg-card: rgba(255, 255, 255, 0.045);
+  --bg-card-hover: rgba(255, 255, 255, 0.08);
+  --bg-input: rgba(255, 255, 255, 0.055);
+
+  --bg-tab-active: rgba(255, 255, 255, 0.11);
+  --bg-tab-inactive: transparent;
+  --bg-tab-hover: rgba(255, 255, 255, 0.055);
+
+  /* Optical Borders & Hairlines */
+  --border-color: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-color-subtle: rgba(255, 255, 255, 0.072);
+  --sheet-border: rgba(255, 255, 255, 0.095);
   --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --glass-blur: blur(28px) saturate(190%);
+  --glass-blur: blur(36px) saturate(180%);
 
-  /* High Readability Typography */
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-inverse: #0f172a;
-
-  /* Accent: Glowing Cyber Amber */
-  --accent-color: #f59e0b;
-  --accent-hover: #fbbf24;
-  --accent-subtle: rgba(245, 158, 11, 0.18);
-  --accent-gradient: linear-gradient(135deg, #fbbf24, #f59e0b);
-
-  /* Pin Active Button */
-  --pin-active-color: #f43f5e;
-  --pin-active-bg: rgba(244, 63, 94, 0.22);
-  --pin-inactive-color: #94a3b8;
+  /* Text Hierarchy */
+  --text-primary: #F5F6FA;
+  --text-secondary: #A8AFBE;
+  --text-muted: #737B8C;
+  --text-inverse: #141720;
 
   /* Shadows */
-  --shadow-window: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --shadow-pinned: 0 30px 75px rgba(0, 0, 0, 0.65), 0 0 30px rgba(244, 63, 94, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  --shadow-window: 0 32px 84px -18px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-pinned: 0 34px 88px -18px rgba(0, 0, 0, 0.76), 0 0 0 1px rgba(var(--accent-rgb), 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --shadow-sheet: 0 10px 30px -8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --btn-raise: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 14px -4px rgba(0, 0, 0, 0.35);
 
-  /* Popover & Floating Dropdowns (Deep Obsidian & Crisp Legibility) */
-  --bg-popover: rgba(18, 24, 38, 0.96);
-  --border-popover: rgba(255, 255, 255, 0.16);
-  --shadow-popover: 0 16px 45px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  /* Solid Popover & Modal Surfaces (Zero Bleed-Through) */
+  --bg-popover: #1D1E25;
+  --bg-modal-solid: #191A20;
+  --border-popover: rgba(255, 255, 255, 0.14);
+  --shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+
+  /* Studio Canvas Dots */
+  --canvas-dot: rgba(255, 255, 255, 0.085);
+}
+
+/* ==========================================================================
+   Light Mode: Pearl Satin Frosted Shell + Pure White Floating Sheet
+   ========================================================================== */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-app: #F1F3F7;
+  --bg-window-mesh: radial-gradient(ellipse 75% 55% at 12% 10%, rgba(var(--accent-rgb), 0.10), transparent 60%),
+                    rgba(241, 243, 248, 0.84);
+  --bg-shell-glass: rgba(244, 246, 251, 0.78);
+  --bg-sheet: rgba(255, 255, 255, 0.88);
+  --bg-sheet-solid: #FFFFFF;
+  --bg-notebook: transparent;
+  --bg-titlebar: transparent;
+  --bg-chrome: transparent;
+
+  --bg-surface-1: rgba(20, 25, 40, 0.045);
+  --bg-surface-2: rgba(255, 255, 255, 0.90);
+  --bg-surface-hover: rgba(20, 25, 40, 0.04);
+  --bg-surface-well: rgba(20, 25, 40, 0.048);
+
+  --bg-card: rgba(255, 255, 255, 0.76);
+  --bg-card-hover: rgba(255, 255, 255, 0.96);
+  --bg-input: rgba(20, 25, 40, 0.042);
+
+  --bg-tab-active: rgba(255, 255, 255, 0.95);
+  --bg-tab-inactive: transparent;
+  --bg-tab-hover: rgba(20, 25, 40, 0.048);
+
+  /* Optical Borders & Hairlines */
+  --border-color: rgba(20, 25, 40, 0.10);
+  --border-strong: rgba(20, 25, 40, 0.16);
+  --border-color-subtle: rgba(20, 25, 40, 0.07);
+  --sheet-border: rgba(255, 255, 255, 0.92);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --glass-blur: blur(36px) saturate(180%);
+
+  /* Text Hierarchy */
+  --text-primary: #141720;
+  --text-secondary: #505868;
+  --text-muted: #808898;
+  --text-inverse: #FFFFFF;
+
+  /* Calibrated Light Semantic Priorities */
+  --priority-high: #D14343;
+  --priority-high-bg: rgba(209, 67, 67, 0.10);
+  --priority-high-border: rgba(209, 67, 67, 0.28);
+
+  --priority-medium: #C47F17;
+  --priority-medium-bg: rgba(196, 127, 23, 0.10);
+  --priority-medium-border: rgba(196, 127, 23, 0.28);
+
+  --priority-low: #64748B;
+  --priority-low-bg: rgba(100, 116, 139, 0.10);
+  --priority-low-border: rgba(100, 116, 139, 0.25);
+
+  --pin-active-color: #D14343;
+  --pin-active-bg: rgba(209, 67, 67, 0.12);
+  --pin-inactive-color: #808898;
+
+  /* Shadows */
+  --shadow-window: 0 28px 72px -18px rgba(22, 34, 58, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.88), inset 0 1px 0 rgba(255, 255, 255, 1);
+  --shadow-pinned: 0 30px 76px -18px rgba(22, 34, 58, 0.26), 0 0 0 1px rgba(var(--accent-rgb), 0.32), inset 0 1px 0 rgba(255, 255, 255, 1);
+  --shadow-sheet: 0 8px 26px -8px rgba(20, 30, 50, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --shadow-card: 0 2px 8px rgba(20, 30, 50, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-hover: 0 6px 18px rgba(20, 30, 50, 0.085), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --btn-raise: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 3px 10px -3px rgba(20, 30, 50, 0.12);
+
+  /* Solid Popover & Modal Surfaces */
+  --bg-popover: #FFFFFF;
+  --bg-modal-solid: #FFFFFF;
+  --border-popover: rgba(20, 25, 40, 0.12);
+  --shadow-popover: 0 16px 40px rgba(20, 30, 50, 0.14), 0 0 0 1px rgba(20, 25, 40, 0.06), inset 0 1px 0 #FFFFFF;
+
+  /* Studio Canvas Dots */
+  --canvas-dot: rgba(20, 25, 40, 0.09);
 }

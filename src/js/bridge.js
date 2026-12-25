@@ -144,12 +144,50 @@ export class Bridge {
       const defaultPath = args.default_path !== undefined ? args.default_path : (args.defaultPath !== undefined ? args.defaultPath : null);
       res.default_path = defaultPath;
       res.defaultPath = defaultPath;
+    } else if (command === 'check_directory_exists') {
+      res.directory = args.directory || '';
+    } else if (command === 'ensure_export_subdirectory' || command === 'resolve_existing_subdirectory' || command === 'remove_empty_directory') {
+      const folderName = args.folder_name !== undefined ? args.folder_name : (args.folderName || '');
+      res.directory = args.directory || '';
+      res.folder_name = folderName;
+      res.folderName = folderName;
     } else if (command === 'save_exported_file') {
       res.directory = args.directory || '';
       res.filename = args.filename || '';
       res.content = args.content || '';
+    } else if (command === 'save_exported_binary_file') {
+      const contentBase64 = args.content_base64 !== undefined ? args.content_base64 : (args.contentBase64 || '');
+      res.directory = args.directory || '';
+      res.filename = args.filename || '';
+      res.content_base64 = contentBase64;
+      res.contentBase64 = contentBase64;
+    } else if (command === 'delete_exported_file') {
+      res.directory = args.directory || '';
+      res.filename = args.filename || '';
     } else if (command === 'open_export_directory') {
       res.directory = args.directory || '';
+    } else if (command === 'save_file_with_dialog') {
+      const defaultName = args.default_name !== undefined ? args.default_name : (args.defaultName || 'roadmap.txt');
+      const filterName = args.filter_name !== undefined ? args.filter_name : (args.filterName || 'Tệp tin');
+      const contentText = args.content_text !== undefined ? args.content_text : (args.contentText !== undefined ? args.contentText : null);
+      const contentBase64 = args.content_base64 !== undefined ? args.content_base64 : (args.contentBase64 !== undefined ? args.contentBase64 : null);
+      const extensions = Array.isArray(args.extensions) ? args.extensions : [];
+      res.default_name = defaultName;
+      res.defaultName = defaultName;
+      res.filter_name = filterName;
+      res.filterName = filterName;
+      res.extensions = extensions;
+      res.content_text = contentText;
+      res.contentText = contentText;
+      res.content_base64 = contentBase64;
+      res.contentBase64 = contentBase64;
+    } else if (command === 'open_file_with_dialog') {
+      const filterName = args.filter_name !== undefined ? args.filter_name : (args.filterName || 'Tệp tin');
+      const extensions = Array.isArray(args.extensions) ? args.extensions : [];
+      res.title = args.title || 'Chọn tệp Lộ Trình';
+      res.filter_name = filterName;
+      res.filterName = filterName;
+      res.extensions = extensions;
     } else if (command === 'set_autostart') {
       res.enable = Boolean(args.enable);
     } else if (command === 'register_global_toggle_shortcut') {
@@ -161,6 +199,17 @@ export class Bridge {
       res.noteTabs = res.note_tabs;
       res.notes = args.notes || [];
       res.roadmaps = args.roadmaps || [];
+    } else if (command === 'check_for_updates') {
+      res.etag = args.etag !== undefined ? args.etag : null;
+    } else if (command === 'download_and_apply_update') {
+      const downloadUrl = args.download_url !== undefined ? args.download_url : (args.downloadUrl || '');
+      const checksumUrl = args.checksum_url !== undefined ? args.checksum_url : (args.checksumUrl !== undefined ? args.checksumUrl : null);
+      res.download_url = downloadUrl;
+      res.downloadUrl = downloadUrl;
+      res.checksum_url = checksumUrl;
+      res.checksumUrl = checksumUrl;
+    } else if (command === 'open_external_url') {
+      res.url = args.url || '';
     }
     return res;
   }
@@ -712,10 +761,27 @@ export class Bridge {
 
       case 'get_default_export_directory':
         return 'Documents/TodoLite_Exports';
+      case 'detect_google_drive_directory':
+        return null;
+      case 'check_directory_exists':
+        return Boolean(args?.directory);
+      case 'ensure_export_subdirectory': {
+        const dir = args?.directory || '';
+        const folder = args?.folder_name || args?.folderName || '';
+        return dir && folder ? `${dir}/${folder}` : dir;
+      }
+      case 'resolve_existing_subdirectory':
+        return null;
+      case 'remove_empty_directory':
+        return false;
       case 'pick_export_directory':
         return null;
       case 'save_exported_file':
         return args ? `${args.directory}/${args.filename}` : 'saved';
+      case 'save_exported_binary_file':
+        return args ? `${args.directory}/${args.filename}` : 'saved';
+      case 'delete_exported_file':
+        return false;
       case 'open_export_directory':
         return null;
 
@@ -839,6 +905,125 @@ export class Bridge {
         return true;
       }
 
+      case 'save_file_with_dialog': {
+        const defaultName = args.default_name || args.defaultName || 'roadmap.txt';
+        const contentBase64 = args.content_base64 !== undefined ? args.content_base64 : args.contentBase64;
+        const contentText = args.content_text !== undefined ? args.content_text : args.contentText;
+        let blob;
+        if (contentBase64) {
+          const clean = String(contentBase64).replace(/^data:[^;]+;base64,/, '');
+          const binary = atob(clean);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          blob = new Blob([bytes], { type: 'application/octet-stream' });
+        } else {
+          blob = new Blob([contentText ?? ''], { type: 'text/plain;charset=utf-8' });
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = defaultName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return defaultName;
+      }
+
+      case 'open_file_with_dialog': {
+        const extensions = Array.isArray(args.extensions) ? args.extensions : [];
+        const accept = extensions
+          .map(ext => String(ext).trim().replace(/^\./, ''))
+          .filter(Boolean)
+          .map(ext => `.${ext}`)
+          .join(',');
+        return new Promise((resolve) => {
+          const input = document.createElement('input');
+          input.type = 'file';
+          if (accept) input.accept = accept;
+          input.style.display = 'none';
+          let settled = false;
+          const cleanup = () => {
+            input.remove();
+          };
+          input.addEventListener('change', async () => {
+            if (settled) return;
+            settled = true;
+            const file = input.files?.[0];
+            cleanup();
+            if (!file) {
+              resolve(null);
+              return;
+            }
+            try {
+              const text = await file.text();
+              resolve(text);
+            } catch {
+              resolve(null);
+            }
+          });
+          input.addEventListener('cancel', () => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            resolve(null);
+          });
+          document.body.appendChild(input);
+          input.click();
+        });
+      }
+
+      case 'get_app_version':
+        return '4.0.0';
+
+      case 'check_for_updates': {
+        if (localStorage.getItem('todolite_mock_update') === '1') {
+          return {
+            status: 'update_available',
+            current_version: '4.0.0',
+            latest_version: '4.1.0',
+            tag_name: 'v4.1.0',
+            release_name: 'TodoLite v4.1.0 — Auto Update',
+            release_notes: '### Có gì mới\n- Hỗ trợ tự động dò & cập nhật từ GitHub Releases\n- Xác thực toàn vẹn **SHA-256** trước khi thay tệp `TodoLite.exe`\n- Cải thiện hiệu năng giao diện Aura Desktop',
+            published_at: new Date().toISOString(),
+            release_url: 'https://github.com/MenBoyBMN/TodoLite/releases/tag/v4.1.0',
+            download_url: 'https://github.com/MenBoyBMN/TodoLite/releases/download/v4.1.0/TodoLite.exe',
+            asset_size: 4740000,
+            checksum_url: 'https://github.com/MenBoyBMN/TodoLite/releases/download/v4.1.0/SHA256SUMS.txt',
+            has_checksum: true,
+            etag: '"mock-etag-v4.1.0"',
+            can_write_install_dir: true
+          };
+        }
+        return {
+          status: 'up_to_date',
+          current_version: '4.0.0',
+          latest_version: '4.0.0',
+          tag_name: 'v4.0.0',
+          release_name: null,
+          release_notes: null,
+          published_at: null,
+          release_url: 'https://github.com/MenBoyBMN/TodoLite/releases',
+          download_url: null,
+          asset_size: null,
+          checksum_url: null,
+          has_checksum: false,
+          etag: null,
+          can_write_install_dir: true
+        };
+      }
+
+      case 'download_and_apply_update':
+        return Promise.reject(new Error('Tính năng tự cập nhật chỉ hoạt động trên ứng dụng desktop TodoLite.exe.'));
+
+      case 'open_external_url':
+        if (args?.url) {
+          window.open(args.url, '_blank', 'noopener,noreferrer');
+        }
+        return true;
+
       default:
         console.warn(`Unknown command: ${command}`);
         return null;
@@ -896,19 +1081,61 @@ export class Bridge {
   }
 
   static async startDragging() {
-    if (this.isTauri() && window.__TAURI__ && window.__TAURI__.window) {
-      try {
-        const appWindow = window.__TAURI__.window.getCurrentWindow();
-        await appWindow.startDragging();
-      } catch (err) {
-        console.error('Failed to start dragging:', err);
+    if (!this.isTauri() || this._draggingInFlight) return;
+    this._draggingInFlight = true;
+    try {
+      if (window.__TAURI_INTERNALS__?.invoke) {
+        await window.__TAURI_INTERNALS__.invoke('plugin:window|start_dragging');
+      } else if (window.__TAURI__?.window?.getCurrentWindow) {
+        await window.__TAURI__.window.getCurrentWindow().startDragging();
       }
+    } catch (err) {
+      console.error('Failed to start dragging:', err);
+    } finally {
+      this._draggingInFlight = false;
     }
+  }
+
+  static async invokeStrict(command, args = {}) {
+    const formattedArgs = this.formatArgs(command, args);
+    if (this.isTauri()) {
+      return await this.rawTauriInvoke(command, formattedArgs);
+    }
+    return this.fallbackHandler(command, args);
   }
 
   // Export Directory API Wrappers
   static async getDefaultExportDirectory() {
     return this.invoke('get_default_export_directory');
+  }
+
+  static async detectGoogleDriveDirectory() {
+    return this.invoke('detect_google_drive_directory');
+  }
+
+  static async checkDirectoryExists(directory) {
+    return this.invokeStrict('check_directory_exists', { directory });
+  }
+
+  static async ensureExportSubdirectory(directory, folderName) {
+    return this.invokeStrict('ensure_export_subdirectory', {
+      directory,
+      folder_name: folderName
+    });
+  }
+
+  static async resolveExistingSubdirectory(directory, folderName) {
+    return this.invokeStrict('resolve_existing_subdirectory', {
+      directory,
+      folder_name: folderName
+    });
+  }
+
+  static async removeEmptyDirectory(directory, folderName) {
+    return this.invokeStrict('remove_empty_directory', {
+      directory,
+      folder_name: folderName
+    });
   }
 
   static async pickExportDirectory(defaultPath = '') {
@@ -919,8 +1146,32 @@ export class Bridge {
     return this.invoke('save_exported_file', { directory, filename, content });
   }
 
+  static async saveExportedFileStrict(directory, filename, content) {
+    return this.invokeStrict('save_exported_file', { directory, filename, content });
+  }
+
+  static async saveExportedBinaryFile(directory, filename, contentBase64) {
+    return this.invokeStrict('save_exported_binary_file', {
+      directory,
+      filename,
+      content_base64: contentBase64
+    });
+  }
+
+  static async deleteExportedFile(directory, filename) {
+    return this.invokeStrict('delete_exported_file', { directory, filename });
+  }
+
   static async openExportDirectory(directory) {
     return this.invoke('open_export_directory', { directory });
+  }
+
+  static async saveFileWithDialog(options = {}) {
+    return this.invoke('save_file_with_dialog', options);
+  }
+
+  static async openFileWithDialog(options = {}) {
+    return this.invoke('open_file_with_dialog', options);
   }
 
   static async getAutoStart() {
@@ -936,5 +1187,25 @@ export class Bridge {
       return await this.invoke('register_global_toggle_shortcut', { shortcut });
     }
     return Promise.resolve(null);
+  }
+
+  // Auto-Update API Wrappers
+  static async getAppVersion() {
+    return this.invoke('get_app_version');
+  }
+
+  static async checkForUpdates(etag = null) {
+    return this.invokeStrict('check_for_updates', { etag: etag || null });
+  }
+
+  static async downloadAndApplyUpdate(downloadUrl, checksumUrl) {
+    return this.invokeStrict('download_and_apply_update', {
+      download_url: downloadUrl,
+      checksum_url: checksumUrl || null
+    });
+  }
+
+  static async openExternalUrl(url) {
+    return this.invokeStrict('open_external_url', { url });
   }
 }

@@ -7,6 +7,7 @@ import { store } from './state.js';
 import { Bridge } from './bridge.js';
 import { confirmDialog } from './dialog.js';
 import { showToast } from './app.js';
+import { iconSvg } from './icons.js';
 
 export class TodoManager {
   constructor() {
@@ -31,9 +32,27 @@ export class TodoManager {
     this.selectedPriority = 'none';
     this.selectedDueDate = null;
     this.editingTodoDeadlineId = null;
+    this.completedExpanded = true;
 
     this.initEvents();
     this.initDeadlineEvents();
+    this.initHoverPill();
+  }
+
+  initHoverPill() {
+    if (!this.container) return;
+    this.container.addEventListener('mouseover', (e) => {
+      const row = e.target.closest('.todo-item');
+      const pill = document.getElementById('task-hover-pill');
+      if (!row || !pill) return;
+      pill.style.height = `${row.offsetHeight}px`;
+      pill.style.transform = `translateY(${row.offsetTop}px)`;
+      pill.style.opacity = '1';
+    });
+    this.container.addEventListener('mouseleave', () => {
+      const pill = document.getElementById('task-hover-pill');
+      if (pill) pill.style.opacity = '0';
+    });
   }
 
   initEvents() {
@@ -212,7 +231,7 @@ export class TodoManager {
     const timeVal = this.deadlineTimeInput.value || '18:00';
 
     if (!dateVal) {
-      this.showDeadlineError('⚠️ Vui lòng chọn ngày hết hạn hợp lệ!');
+      this.showDeadlineError('Vui lòng chọn ngày hết hạn hợp lệ.');
       return null;
     }
 
@@ -220,13 +239,13 @@ export class TodoManager {
     const chosenDate = new Date(isoStr);
 
     if (isNaN(chosenDate.getTime())) {
-      this.showDeadlineError('⚠️ Định dạng ngày giờ không hợp lệ!');
+      this.showDeadlineError('Định dạng ngày giờ không hợp lệ.');
       return null;
     }
 
     // Check if chosen time is in the past (allow 1 minute grace)
     if (chosenDate.getTime() < Date.now() - 60 * 1000) {
-      this.showDeadlineError('⚠️ Thời gian hạn chót đã qua! Vui lòng chọn mốc trong tương lai.');
+      this.showDeadlineError('Thời gian hạn chót đã qua. Vui lòng chọn mốc trong tương lai.');
       return null;
     }
 
@@ -494,6 +513,171 @@ export class TodoManager {
     return { text, className };
   }
 
+  spawnCompletionBurst(targetEl) {
+    if (!targetEl) return;
+    for (let i = 0; i < 6; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'burst-dot';
+      const angle = (i * 60) * Math.PI / 180;
+      const dist = 16 + (i % 2) * 5;
+      dot.style.setProperty('--dx', `${(Math.cos(angle) * dist).toFixed(1)}px`);
+      dot.style.setProperty('--dy', `${(Math.sin(angle) * dist).toFixed(1)}px`);
+      targetEl.appendChild(dot);
+      setTimeout(() => dot.remove(), 480);
+    }
+  }
+
+  buildTodoItemElement(todo, idx = 0) {
+    const itemEl = document.createElement('div');
+    itemEl.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+    itemEl.dataset.id = todo.id;
+    itemEl.dataset.priority = todo.priority || 'none';
+    itemEl.style.setProperty('--i', idx);
+
+    // Drag Handle (Pointer events handled by DragDropManager)
+    const dragHandle = document.createElement('div');
+    dragHandle.className = 'todo-drag-handle';
+    dragHandle.title = 'Kéo để sắp xếp thứ tự';
+    dragHandle.innerHTML = iconSvg('grip', 'ico ico-sm');
+
+    // Checkbox with SVG stroke draw, spark ring, and 6-particle burst
+    const checkboxWrapper = document.createElement('label');
+    checkboxWrapper.className = 'todo-checkbox-wrapper';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'todo-checkbox';
+    checkbox.checked = Boolean(todo.completed);
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) {
+        this.spawnCompletionBurst(checkboxWrapper);
+        itemEl.classList.add('completed', 'just-done');
+        setTimeout(() => this.handleToggle(todo.id), 260);
+      } else {
+        this.handleToggle(todo.id);
+      }
+    });
+
+    const checkIcon = document.createElement('div');
+    checkIcon.className = 'todo-checkbox-icon';
+    checkIcon.innerHTML = `
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 7.2L5.6 10.3L11.5 3.8"></path>
+      </svg>
+    `;
+
+    const sparkRing = document.createElement('span');
+    sparkRing.className = 'check-spark';
+
+    checkboxWrapper.appendChild(checkbox);
+    checkboxWrapper.appendChild(checkIcon);
+    checkboxWrapper.appendChild(sparkRing);
+
+    // Content Box (Natural 2-line wrap + quiet single-line meta)
+    const contentEl = document.createElement('div');
+    contentEl.className = 'todo-content';
+
+    const textEl = document.createElement('div');
+    textEl.className = 'todo-text';
+    textEl.textContent = todo.text;
+    textEl.title = 'Nhấp đúp để chỉnh sửa';
+    textEl.addEventListener('dblclick', () => this.handleStartEdit(todo, textEl));
+    contentEl.appendChild(textEl);
+
+    // Quiet single-line meta (zero noisy rainbow boxes!)
+    const metaEl = document.createElement('div');
+    metaEl.className = 'todo-meta';
+
+    const priLabels = {
+      high: 'Ưu tiên cao',
+      medium: 'Trung bình',
+      low: 'Ưu tiên thấp'
+    };
+
+    const metaParts = [];
+    if (!todo.completed && todo.priority && todo.priority !== 'none' && priLabels[todo.priority]) {
+      const priorityTag = document.createElement('span');
+      priorityTag.className = `meta-pri ${todo.priority}`;
+      priorityTag.textContent = priLabels[todo.priority];
+      priorityTag.title = 'Nhấp để đổi mức độ ưu tiên';
+      priorityTag.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.handleCyclePriority(todo.id);
+      });
+      metaParts.push(priorityTag);
+    }
+
+    const dueInfo = this.formatDueBadge(todo.due_date);
+    if (dueInfo) {
+      const dueBadge = document.createElement('span');
+      dueBadge.className = dueInfo.className;
+      dueBadge.title = 'Nhấp để sửa hạn chót';
+      dueBadge.textContent = dueInfo.text;
+      dueBadge.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.openDeadlinePopover(todo.id);
+      });
+      metaParts.push(dueBadge);
+    }
+
+    if (metaParts.length > 0) {
+      metaParts.forEach((part, i) => {
+        if (i > 0) {
+          const sep = document.createElement('span');
+          sep.className = 'meta-sep';
+          sep.textContent = '·';
+          metaEl.appendChild(sep);
+        }
+        metaEl.appendChild(part);
+      });
+      contentEl.appendChild(metaEl);
+    }
+
+    // Hover-only Row Actions
+    const actionsEl = document.createElement('div');
+    actionsEl.className = 'todo-actions';
+
+    const priorityBtn = document.createElement('button');
+    priorityBtn.className = `todo-btn btn-priority priority-${todo.priority || 'none'}`;
+    const priorityTitles = {
+      none: 'Đặt mức ưu tiên',
+      low: 'Ưu tiên: Thấp (Nhấp để đổi)',
+      medium: 'Ưu tiên: Trung bình (Nhấp để đổi)',
+      high: 'Ưu tiên: Cao (Nhấp để đổi)'
+    };
+    priorityBtn.title = priorityTitles[todo.priority || 'none'];
+    priorityBtn.innerHTML = iconSvg('flag', 'ico ico-sm');
+    priorityBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.handleCyclePriority(todo.id);
+    });
+    actionsEl.appendChild(priorityBtn);
+
+    const deadlineBtn = document.createElement('button');
+    deadlineBtn.className = `todo-btn btn-deadline ${todo.due_date ? 'has-deadline' : ''}`;
+    deadlineBtn.title = todo.due_date ? 'Sửa hạn chót' : 'Đặt hạn chót';
+    deadlineBtn.innerHTML = iconSvg('calendar', 'ico ico-sm');
+    deadlineBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.openDeadlinePopover(todo.id);
+    });
+    actionsEl.appendChild(deadlineBtn);
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'todo-btn btn-delete';
+    delBtn.title = 'Xóa công việc';
+    delBtn.innerHTML = iconSvg('trash', 'ico ico-sm');
+    delBtn.addEventListener('click', () => this.handleDelete(todo.id, itemEl));
+    actionsEl.appendChild(delBtn);
+
+    itemEl.appendChild(dragHandle);
+    itemEl.appendChild(checkboxWrapper);
+    itemEl.appendChild(contentEl);
+    itemEl.appendChild(actionsEl);
+
+    return itemEl;
+  }
+
   render() {
     const { activeTabId, todos } = store.getState();
     const currentTodos = todos
@@ -502,172 +686,61 @@ export class TodoManager {
 
     if (currentTodos.length === 0) {
       this.container.innerHTML = '';
+      this.container.classList.remove('completed-collapsed');
       this.emptyState.style.display = 'flex';
       return;
     }
 
     this.emptyState.style.display = 'none';
     this.container.innerHTML = '';
+    this.container.classList.toggle('completed-collapsed', !this.completedExpanded);
 
-    currentTodos.forEach(todo => {
-      const itemEl = document.createElement('div');
-      itemEl.className = `todo-item ${todo.completed ? 'completed' : ''}`;
-      itemEl.dataset.id = todo.id;
-      itemEl.dataset.priority = todo.priority;
+    // Shared liquid gliding hover highlight pill
+    const hoverPill = document.createElement('div');
+    hoverPill.id = 'task-hover-pill';
+    hoverPill.className = 'task-hover-pill';
+    this.container.appendChild(hoverPill);
 
-      // Drag Handle (Pointer events handled by DragDropManager)
-      const dragHandle = document.createElement('div');
-      dragHandle.className = 'todo-drag-handle';
-      dragHandle.title = 'Nắm kéo để sắp xếp thứ tự';
-      dragHandle.innerHTML = `
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <circle cx="9" cy="5" r="1.2"></circle>
-          <circle cx="9" cy="12" r="1.2"></circle>
-          <circle cx="9" cy="19" r="1.2"></circle>
-          <circle cx="15" cy="5" r="1.2"></circle>
-          <circle cx="15" cy="12" r="1.2"></circle>
-          <circle cx="15" cy="19" r="1.2"></circle>
-        </svg>
-      `;
+    const activeTodos = currentTodos.filter(t => !t.completed);
+    const completedTodos = currentTodos.filter(t => Boolean(t.completed));
 
-      // Checkbox
-      const checkboxWrapper = document.createElement('label');
-      checkboxWrapper.className = 'todo-checkbox-wrapper';
+    // Clean subtle section header
+    const headEl = document.createElement('div');
+    headEl.className = 'task-section-head';
+    headEl.innerHTML = `
+      <span class="task-section-title">Cần làm · ${activeTodos.length}</span>
+      <span class="task-section-ratio">${completedTodos.length}/${currentTodos.length} xong</span>
+    `;
+    this.container.appendChild(headEl);
 
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.className = 'todo-checkbox';
-      checkbox.checked = Boolean(todo.completed);
-      checkbox.addEventListener('change', () => this.handleToggle(todo.id));
-
-      const checkIcon = document.createElement('div');
-      checkIcon.className = 'todo-checkbox-icon';
-      checkIcon.innerHTML = `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="20 6 9 17 4 12"></polyline>
-        </svg>
-      `;
-
-      checkboxWrapper.appendChild(checkbox);
-      checkboxWrapper.appendChild(checkIcon);
-
-      // Content Box
-      const contentEl = document.createElement('div');
-      contentEl.className = 'todo-content';
-
-      const textEl = document.createElement('div');
-      textEl.className = 'todo-text';
-      textEl.textContent = todo.text;
-      textEl.title = 'Nhấp đúp để chỉnh sửa';
-      textEl.addEventListener('dblclick', () => this.handleStartEdit(todo, textEl));
-
-      contentEl.appendChild(textEl);
-
-      // Meta elements (priority badge, due date)
-      const metaEl = document.createElement('div');
-      metaEl.className = 'todo-meta';
-
-      if (todo.priority && todo.priority !== 'none') {
-        const priorityTag = document.createElement('span');
-        priorityTag.className = `priority-tag ${todo.priority} is-clickable`;
-        priorityTag.textContent = todo.priority.toUpperCase();
-        priorityTag.title = 'Nhấp để đổi mức độ ưu tiên';
-        priorityTag.style.cursor = 'pointer';
-        priorityTag.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.handleCyclePriority(todo.id);
-        });
-        metaEl.appendChild(priorityTag);
-      }
-
-      const dueInfo = this.formatDueBadge(todo.due_date);
-      if (dueInfo) {
-        const dueBadge = document.createElement('span');
-        dueBadge.className = dueInfo.className;
-        dueBadge.title = 'Nhấp để sửa hạn chót';
-        dueBadge.style.cursor = 'pointer';
-        dueBadge.innerHTML = `
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polyline points="12 6 12 12 16 14"></polyline>
-          </svg>
-          ${dueInfo.text}
-        `;
-        dueBadge.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.openDeadlinePopover(todo.id);
-        });
-        metaEl.appendChild(dueBadge);
-      }
-
-      if (metaEl.children.length > 0) {
-        contentEl.appendChild(metaEl);
-      }
-
-      // Actions
-      const actionsEl = document.createElement('div');
-      actionsEl.className = 'todo-actions';
-
-      // Priority toggle button
-      const priorityBtn = document.createElement('button');
-      priorityBtn.className = `todo-btn btn-priority priority-${todo.priority || 'none'}`;
-      const priorityTitles = {
-        none: 'Chưa ưu tiên (Nhấp để đặt mức độ)',
-        low: 'Ưu tiên: THẤP (Nhấp để đổi)',
-        medium: 'Ưu tiên: VỪA (Nhấp để đổi)',
-        high: 'Ưu tiên: CAO (Nhấp để đổi)'
-      };
-      priorityBtn.title = priorityTitles[todo.priority || 'none'];
-      priorityBtn.innerHTML = `
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="${todo.priority && todo.priority !== 'none' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
-          <line x1="4" y1="22" x2="4" y2="15"></line>
-        </svg>
-      `;
-      priorityBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.handleCyclePriority(todo.id);
-      });
-      actionsEl.appendChild(priorityBtn);
-
-      // Deadline button (allows adding/editing deadline on any note)
-      const deadlineBtn = document.createElement('button');
-      deadlineBtn.className = `todo-btn btn-deadline ${todo.due_date ? 'has-deadline' : ''}`;
-      deadlineBtn.title = todo.due_date ? 'Chỉnh sửa hạn chót' : 'Thêm thời gian hạn chót (Deadline)';
-      deadlineBtn.innerHTML = `
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-          <line x1="16" y1="2" x2="16" y2="6"></line>
-          <line x1="8" y1="2" x2="8" y2="6"></line>
-          <line x1="3" y1="10" x2="21" y2="10"></line>
-        </svg>
-      `;
-      deadlineBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.openDeadlinePopover(todo.id);
-      });
-      actionsEl.appendChild(deadlineBtn);
-
-      const delBtn = document.createElement('button');
-      delBtn.className = 'todo-btn btn-delete';
-      delBtn.title = 'Xóa task';
-      delBtn.innerHTML = `
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="3 6 5 6 21 6"></polyline>
-          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-        </svg>
-      `;
-      delBtn.addEventListener('click', () => this.handleDelete(todo.id, itemEl));
-
-      actionsEl.appendChild(delBtn);
-
-      // Assembly
-      itemEl.appendChild(dragHandle);
-      itemEl.appendChild(checkboxWrapper);
-      itemEl.appendChild(contentEl);
-      itemEl.appendChild(actionsEl);
-
-      this.container.appendChild(itemEl);
+    // Direct child .todo-item nodes keep DragDropManager insertBefore 100% native
+    activeTodos.forEach((todo, idx) => {
+      this.container.appendChild(this.buildTodoItemElement(todo, idx));
     });
+
+    if (completedTodos.length > 0) {
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'completed-toggle';
+      toggleBtn.setAttribute('aria-expanded', this.completedExpanded ? 'true' : 'false');
+      toggleBtn.innerHTML = `
+        <span class="completed-toggle-left">
+          ${iconSvg('chevron', 'ico ico-sm completed-chevron')}
+          <span>Đã hoàn thành (${completedTodos.length})</span>
+        </span>
+      `;
+      toggleBtn.addEventListener('click', () => {
+        this.completedExpanded = !this.completedExpanded;
+        this.container.classList.toggle('completed-collapsed', !this.completedExpanded);
+        toggleBtn.setAttribute('aria-expanded', this.completedExpanded ? 'true' : 'false');
+        const pill = document.getElementById('task-hover-pill');
+        if (pill) pill.style.opacity = '0';
+      });
+      this.container.appendChild(toggleBtn);
+
+      completedTodos.forEach((todo, idx) => {
+        this.container.appendChild(this.buildTodoItemElement(todo, idx));
+      });
+    }
   }
 }

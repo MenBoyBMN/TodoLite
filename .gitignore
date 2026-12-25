@@ -17,6 +17,13 @@ stdout.txt
 # Media & showcase build caches
 Showcase/build_cache/
 
+# Local UI prototype sandbox (not part of app source)
+.ui-style-lab/
+
+# Auto-updater temporary swap artifacts
+*.exe.new
+*.exe.old
+
 # OS generated files
 .DS_Store
 Thumbs.db

@@ -5,6 +5,7 @@
 import { store } from './state.js';
 import { Bridge } from './bridge.js';
 import { showToast } from './app.js';
+import { iconSvg } from './icons.js';
 import {
   RoadmapRenderer,
   ROADMAP_STATUS_META,
@@ -33,7 +34,10 @@ export class RoadmapViewerManager {
     this.btnOpenStudio = document.getElementById('btn-roadmap-open-studio');
     this.btnEmptyStudio = document.getElementById('btn-roadmap-empty-studio');
     this.btnBack = document.getElementById('btn-roadmap-back');
+    this.btnViewNote = document.getElementById('btn-roadmap-view-note');
     this.btnEditCurrent = document.getElementById('btn-roadmap-edit-current');
+    this._activeRoadmapTitle = '';
+    this._activeNote = '';
 
     this.detailTitleEl = document.getElementById('roadmap-detail-title');
     this.detailBadgeEl = document.getElementById('roadmap-detail-badge');
@@ -116,6 +120,9 @@ export class RoadmapViewerManager {
     }
     if (this.btnEditCurrent) {
       this.btnEditCurrent.addEventListener('click', () => this.openStudio(this.activeRoadmapId));
+    }
+    if (this.btnViewNote) {
+      this.btnViewNote.addEventListener('click', () => this.showRoadmapNoteSheet());
     }
     if (this.btnBack) {
       this.btnBack.addEventListener('click', () => this.showListView());
@@ -230,10 +237,19 @@ export class RoadmapViewerManager {
       const topRow = document.createElement('div');
       topRow.className = 'rm-list-card-top';
 
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'rm-list-card-title-wrap';
+
+      const kindIcon = document.createElement('span');
+      kindIcon.className = 'rm-list-card-icon';
+      kindIcon.innerHTML = iconSvg(rm.kind === 'timeline' ? 'timeline' : 'roadmap', 'ico ico-sm');
+      titleWrap.appendChild(kindIcon);
+
       const titleEl = document.createElement('span');
       titleEl.className = 'rm-list-card-title';
       titleEl.textContent = rm.title || 'Lộ trình';
-      topRow.appendChild(titleEl);
+      titleWrap.appendChild(titleEl);
+      topRow.appendChild(titleWrap);
 
       const chip = document.createElement('span');
       chip.className = `rm-kind-chip ${rm.kind === 'timeline' ? 'kind-timeline' : 'kind-flowchart'}`;
@@ -253,7 +269,7 @@ export class RoadmapViewerManager {
 
       const progText = document.createElement('span');
       progText.className = 'rm-progress-text';
-      progText.textContent = `${progress.done}/${progress.total} xong`;
+      progText.textContent = `${progress.done}/${progress.total}`;
       bottomRow.appendChild(progText);
 
       card.appendChild(topRow);
@@ -292,12 +308,26 @@ export class RoadmapViewerManager {
       this.detailBadgeEl.textContent = rm.kind === 'timeline' ? 'Timeline' : 'Sơ đồ khối';
     }
     const parsed = parseRoadmapData(rm.kind, rm.data_json);
+    this._activeRoadmapTitle = rm.title || 'Lộ trình';
+    this._activeNote = (parsed.note || '').trim();
+    if (this.btnViewNote) {
+      this.btnViewNote.style.display = this._activeNote ? 'inline-flex' : 'none';
+    }
+
     const renderer = this.ensureRenderer();
     renderer?.render(rm.kind, parsed, { preserveViewport });
     this.updateZoomLabel(renderer?.getZoom() || 1);
 
-    // Refresh open detail sheet if the selected item was updated
+    // Refresh open detail sheet if the selected item or general note was updated
     if (this.selectedSheetItemId && this.sheetEl?.classList.contains('open')) {
+      if (this.selectedSheetItemId === '__roadmap_note__') {
+        if (this._activeNote) {
+          this.showRoadmapNoteSheet();
+        } else {
+          this.hideItemSheet();
+        }
+        return;
+      }
       const list = rm.kind === 'timeline' ? parsed.milestones : parsed.nodes;
       const updatedItem = (list || []).find(it => it.id === this.selectedSheetItemId);
       if (updatedItem) {
@@ -306,6 +336,32 @@ export class RoadmapViewerManager {
         this.hideItemSheet();
       }
     }
+  }
+
+  showRoadmapNoteSheet() {
+    if (!this.sheetEl || !this._activeNote) return;
+    this.renderer?.setSelection(null, null);
+    this.selectedSheetItemId = '__roadmap_note__';
+
+    if (this.sheetColorDot) {
+      this.sheetColorDot.style.background = 'var(--accent-color)';
+    }
+    if (this.sheetTitleEl) {
+      this.sheetTitleEl.textContent = `Ghi chú tổng — ${this._activeRoadmapTitle}`;
+    }
+    if (this.sheetStatusEl) {
+      this.sheetStatusEl.className = 'rm-status-pill status-doing';
+      this.sheetStatusEl.innerHTML = `${iconSvg('notes', 'ico ico-sm')}<span>Ghi chú lộ trình</span>`;
+    }
+    if (this.sheetDateEl) {
+      this.sheetDateEl.style.display = 'none';
+    }
+    if (this.sheetDescEl) {
+      this.sheetDescEl.textContent = this._activeNote;
+    }
+
+    this.sheetEl.classList.add('open');
+    this.sheetEl.setAttribute('aria-hidden', 'false');
   }
 
   updateZoomLabel(zoom) {
@@ -334,8 +390,8 @@ export class RoadmapViewerManager {
 
     if (this.sheetDateEl) {
       if (type === 'milestone' && item.date) {
-        this.sheetDateEl.textContent = `📅 ${formatDateVN(item.date, true)}`;
-        this.sheetDateEl.style.display = 'inline-block';
+        this.sheetDateEl.innerHTML = `${iconSvg('calendar', 'ico ico-sm')}<span>${formatDateVN(item.date, true)}</span>`;
+        this.sheetDateEl.style.display = 'inline-flex';
       } else {
         this.sheetDateEl.style.display = 'none';
       }
